@@ -821,4 +821,52 @@ test.describe('Libri', () => {
     await page.getByRole('button', { name: 'Studia il libro' }).click();
     await expect(page).toHaveURL(book);
   });
+
+  test('una domanda sbagliata in un libro entra nel Ripasso con il filtro Libri', async ({
+    page,
+  }) => {
+    await page.goto(`${ORIGIN}/library/80000000-0000-4000-8000-0000000000aa/read?seed=1`);
+    const slide = page.locator('.ef-slide:not([inert])');
+    await expect(slide.getByRole('heading', { name: 'Heap binari' })).toBeVisible();
+    await page.keyboard.press('j');
+    await expect(slide.getByText('dalla lettura')).toBeVisible();
+    await page.keyboard.press('j');
+    await slide.getByRole('button', { name: 'True →' }).click();
+    await expect(slide.getByRole('status')).toContainText('Almost');
+    await expect
+      .poll(() =>
+        page.evaluate(
+          () =>
+            new Promise<number>((resolve) => {
+              const request = indexedDB.open('epicfeed-progress');
+              request.onsuccess = () => {
+                const db = request.result;
+                const count = db.transaction('answers').objectStore('answers').count();
+                count.onsuccess = () => {
+                  db.close();
+                  resolve(count.result);
+                };
+              };
+              request.onerror = () => {
+                resolve(0);
+              };
+            }),
+        ),
+      )
+      .toBe(1);
+
+    await page.goto(`${ORIGIN}/review`);
+    // Le lezioni Epicode non vedono il concetto del libro.
+    await expect(page.getByText('Rispondi alle domande del feed')).toBeVisible();
+    await page.getByRole('button', { name: 'Libri', exact: true }).click();
+    await expect(page.getByRole('heading', { name: 'Per libro' })).toBeVisible();
+    await expect(page.locator('.ef-rv-list')).toContainText('Heap binario');
+    await expect(page.locator('.ef-rv-modules')).toContainText('Heaps and Priority Queues');
+    await page.getByRole('button', { name: 'Ripassa in anticipo' }).click();
+    await expect(page.getByRole('heading', { name: 'Heap binario' })).toBeVisible();
+    await page.locator('.ef-stage').click({ position: { x: 10, y: 10 } });
+    await page.getByRole('button', { name: 'False' }).click();
+    await page.getByRole('button', { name: 'Next' }).click();
+    await expect(page.getByText('Ripasso completato')).toBeVisible();
+  });
 });

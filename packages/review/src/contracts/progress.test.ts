@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { progressPutSchema, progressResponseSchema, PROGRESS_KDF } from './progress.js';
+import {
+  progressPutSchema,
+  progressResponseSchema,
+  progressSnapshotSchema,
+  PROGRESS_KDF,
+} from './progress.js';
 
 const valid = {
   kdf: PROGRESS_KDF,
@@ -32,5 +37,27 @@ describe('progressResponseSchema', () => {
   it('richiede la versione', () => {
     expect(progressResponseSchema.safeParse({ ...valid, revision: 2 }).success).toBe(true);
     expect(progressResponseSchema.safeParse(valid).success).toBe(false);
+  });
+});
+
+describe('progressSnapshotSchema', () => {
+  const base = { version: 1, answers: [], reviewDays: [], bestStreak: 0 };
+  it('accetta le copie senza punti di lettura e quelle con i punti validi', () => {
+    expect(progressSnapshotSchema.safeParse(base).success).toBe(true);
+    const reading = {
+      b1: { chapter: 2, key: 'b1:2:idea', done: [0, 1], updatedAt: '2026-11-29T10:00:00.000Z' },
+    };
+    expect(progressSnapshotSchema.safeParse({ ...base, reading }).success).toBe(true);
+  });
+  it('rifiuta punti di lettura non validi o troppi libri', () => {
+    const bad = { b1: { chapter: -1, key: 'k', done: [], updatedAt: 'ieri' } };
+    expect(progressSnapshotSchema.safeParse({ ...base, reading: bad }).success).toBe(false);
+    const many = Object.fromEntries(
+      Array.from({ length: 301 }, (_, i) => [
+        `b${String(i)}`,
+        { chapter: 0, key: 'k', done: [], updatedAt: '2026-11-29T10:00:00.000Z' },
+      ]),
+    );
+    expect(progressSnapshotSchema.safeParse({ ...base, reading: many }).success).toBe(false);
   });
 });

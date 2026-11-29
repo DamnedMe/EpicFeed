@@ -122,3 +122,34 @@ describe('IndexedDbProgressStore e sincronizzazione', () => {
     expect(snapshot.bestStreak).toBe(4);
   });
 });
+
+describe('IndexedDbProgressStore e punti di lettura dei libri', () => {
+  it('li mette nella copia e salva quelli uniti con la copia del server', async () => {
+    let marks: Record<string, { chapter: number; key: string; done: number[]; updatedAt: string }> =
+      { a: { chapter: 1, key: 'a:1:idea', done: [0], updatedAt: '2026-11-29T10:00:00.000Z' } };
+    const store = new IndexedDbProgressStore(await openProgressDb(new IDBFactory()), {
+      load: () => marks,
+      save: (next) => {
+        marks = { ...next } as typeof marks;
+      },
+    });
+    expect((await store.loadSnapshot()).reading).toEqual(marks);
+    const merged = await store.mergeSnapshot({
+      version: 1,
+      answers: [],
+      reviewDays: [],
+      bestStreak: 0,
+      reading: {
+        a: { chapter: 3, key: 'a:3:idea', done: [2], updatedAt: '2026-11-29T11:00:00.000Z' },
+        b: { chapter: 0, key: 'b:0:idea', done: [], updatedAt: '2026-11-29T09:00:00.000Z' },
+      },
+    });
+    expect(merged.reading?.a).toEqual({
+      chapter: 3,
+      key: 'a:3:idea',
+      done: [0, 2],
+      updatedAt: '2026-11-29T11:00:00.000Z',
+    });
+    expect(Object.keys(marks).sort()).toEqual(['a', 'b']);
+  });
+});

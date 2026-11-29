@@ -40,4 +40,4 @@ Il libro è visibile solo a te.
   - **Studia** (solo per un libro in lettura): passa il libro in modalità studio e lo rimette in coda per Claude Desktop.
 - In fondo: **Capitolo successivo**, se è già pronto.
 
-Il punto di lettura, i capitoli letti e i passaggi salvati restano sul dispositivo. Un capitolo già aperto si rilegge anche senza rete. La libreria mostra **Continua** con l'ultimo libro aperto e, per i libri pronti, la percentuale letta.
+Le risposte alle domande dei libri entrano nel **Ripasso**, con il filtro **Libri** in alto ([Ripasso](review.md)). Il punto di lettura e i capitoli letti viaggiano con la copia cifrata dei progressi, quindi riprendi dallo stesso punto sul telefono e sul PC; i passaggi salvati restano sul dispositivo. Un capitolo già aperto si rilegge anche senza rete. La libreria mostra **Continua** con l'ultimo libro aperto e, per i libri pronti, la percentuale letta.

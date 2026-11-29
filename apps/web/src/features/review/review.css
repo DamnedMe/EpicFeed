@@ -160,3 +160,8 @@
   text-align: center;
   font-size: 12px;
 }
+/* Fonte del ripasso (M7): Epicode o Libri. */
+.ef-rv-source {
+  align-self: flex-start;
+  margin-bottom: 14px;
+}

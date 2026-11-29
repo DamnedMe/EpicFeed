@@ -23,8 +23,13 @@ import { ReviewSession } from './review-session';
 import type { ReviewData } from './use-review-data';
 import { useReviewData } from './use-review-data';
 import { ExamSection } from '../exam/exam-section';
+import { studiedBookIds } from '../library/review-catalog';
+import { useBooksReview } from '../library/use-books-review';
 
 type Section = 'review' | 'exam';
+
+/** Fonte del ripasso (ADR 0022): le lezioni Epicode oppure i libri studiati. */
+type Source = 'epicode' | 'books';
 
 /** Sezione scelta dall'indirizzo (`#esame`), così si può tornare all'Esame con un link. */
 function sectionFromHash(): Section {
@@ -55,6 +60,17 @@ export function ReviewApp({
   const [section, setSection] = useState<Section>('review');
   const [plan, setPlan] = useState<readonly PlannedReview[] | null>(null);
   const [outcome, setOutcome] = useState<(ReviewOutcome & { streak: number }) | null>(null);
+  const [source, setSource] = useState<Source>('epicode');
+  const states = data.status === 'ready' ? data.states : null;
+  const bookIds = useMemo(() => (states ? studiedBookIds(states) : []), [states]);
+  const booksCatalog = useBooksReview(source === 'books' ? bookIds : null);
+  // Con il filtro Libri il ripasso usa il catalogo dei libri, con gli stessi progressi.
+  const shown: ReviewData =
+    source === 'books' && data.status === 'ready'
+      ? booksCatalog
+        ? { ...data, catalog: booksCatalog }
+        : { status: 'loading' }
+      : data;
 
   useEffect(() => {
     const sync = () => {
@@ -72,10 +88,10 @@ export function ReviewApp({
     window.history.replaceState(null, '', next === 'exam' ? '#esame' : window.location.pathname);
   };
 
-  if (plan && data.status === 'ready') {
+  if (plan && shown.status === 'ready') {
     return (
       <ReviewSession
-        catalog={data.catalog}
+        catalog={shown.catalog}
         plan={plan}
         onExit={() => {
           setPlan(null);
@@ -144,9 +160,26 @@ export function ReviewApp({
           }}
         />
       ) : null}
+      {section === 'review' && bookIds.length > 0 ? (
+        <div className="ef-seg ef-rv-source" role="group" aria-label="Fonte del ripasso">
+          {(['epicode', 'books'] as const).map((option) => (
+            <button
+              key={option}
+              type="button"
+              aria-pressed={source === option}
+              onClick={() => {
+                setSource(option);
+              }}
+            >
+              {option === 'epicode' ? 'Epicode' : 'Libri'}
+            </button>
+          ))}
+        </div>
+      ) : null}
       {section === 'review' ? (
         <ReviewHome
-          data={data}
+          data={shown}
+          source={source}
           onStart={(next) => {
             setOutcome(null);
             setPlan(next);
@@ -168,9 +201,11 @@ export function ReviewApp({
 /** Home del ripasso: scadenze di oggi, serie, concetti deboli e moduli. */
 function ReviewHome({
   data,
+  source,
   onStart,
 }: {
   data: ReviewData;
+  source: Source;
   onStart: (plan: readonly PlannedReview[]) => void;
 }) {
   const prefs = useLocalValue(preferences);
@@ -242,7 +277,9 @@ function ReviewHome({
         ) : (
           <p className="ef-rv-note">
             {seen === 0
-              ? 'Rispondi alle domande del feed: ogni concetto che incontri arriva qui, e quelli che sbagli tornano prima.'
+              ? source === 'books'
+                ? 'Rispondi alle domande dei libri che studi: ogni concetto che incontri arriva qui.'
+                : 'Rispondi alle domande del feed: ogni concetto che incontri arriva qui, e quelli che sbagli tornano prima.'
               : 'Hai ripassato tutto. Torna domani.'}
           </p>
         )}
@@ -253,8 +290,8 @@ function ReviewHome({
           </p>
         ) : null}
         {seen === 0 ? (
-          <Link href="/" className="ef-link">
-            Vai al feed
+          <Link href={source === 'books' ? '/library' : '/'} className="ef-link">
+            {source === 'books' ? 'Vai ai libri' : 'Vai al feed'}
           </Link>
         ) : null}
       </section>
@@ -280,7 +317,7 @@ function ReviewHome({
       ) : null}
 
       <section className="ef-section" aria-labelledby="rv-modules">
-        <h2 id="rv-modules">Per modulo</h2>
+        <h2 id="rv-modules">{source === 'books' ? 'Per libro' : 'Per modulo'}</h2>
         <ModuleBars catalog={data.catalog} chapters={summary.chapters} />
         <p className="ef-rv-note">
           Pieno: concetti stabili, che ricordi da almeno una settimana. Chiaro: visti almeno una

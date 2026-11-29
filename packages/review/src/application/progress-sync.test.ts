@@ -12,6 +12,7 @@ import {
   answerKey,
   EMPTY_SNAPSHOT,
   MAX_REVIEW_DAYS,
+  mergeReadingMarks,
   mergeSnapshots,
   replayAnswers,
   streakFromDays,
@@ -224,5 +225,64 @@ describe('syncProgress', () => {
     const vault = new MemoryVault();
     vault.racing = 3;
     expect(await syncProgress(new MemoryStore(snap([A1])), vault)).toEqual({ status: 'busy' });
+  });
+});
+
+describe('punti di lettura dei libri', () => {
+  const mark = (chapter: number, updatedAt: string, done: number[] = []) => ({
+    chapter,
+    key: `b:${String(chapter)}:idea`,
+    done,
+    updatedAt,
+  });
+
+  it('per ogni libro vale il punto più recente, i capitoli finiti si sommano', () => {
+    const merged = mergeReadingMarks(
+      { a: mark(1, '2026-11-29T10:00:00.000Z', [0]), b: mark(0, '2026-11-29T09:00:00.000Z') },
+      { a: mark(3, '2026-11-29T11:00:00.000Z', [2, 1]), c: mark(2, '2026-11-29T08:00:00.000Z') },
+    );
+    expect(merged.a).toEqual(mark(3, '2026-11-29T11:00:00.000Z', [0, 1, 2]));
+    expect(Object.keys(merged).sort()).toEqual(['a', 'b', 'c']);
+    expect(mergeReadingMarks(undefined, undefined)).toEqual({});
+    expect(
+      mergeReadingMarks(
+        { a: mark(5, '2026-11-29T12:00:00.000Z') },
+        { a: mark(1, '2026-11-29T01:00:00.000Z') },
+      ).a?.chapter,
+    ).toBe(5);
+  });
+
+  it('addsToSnapshot vede libri nuovi, punti più recenti e capitoli finiti in più', () => {
+    const base: ProgressSnapshot = {
+      ...snap([]),
+      reading: { a: mark(1, '2026-11-29T10:00:00.000Z', [0]) },
+    };
+    expect(addsToSnapshot(base, base)).toBe(false);
+    expect(
+      addsToSnapshot(
+        { ...base, reading: { ...base.reading, b: mark(0, '2026-11-29T10:00:00.000Z') } },
+        base,
+      ),
+    ).toBe(true);
+    expect(
+      addsToSnapshot({ ...base, reading: { a: mark(2, '2026-11-29T11:00:00.000Z', [0]) } }, base),
+    ).toBe(true);
+    expect(
+      addsToSnapshot(
+        { ...base, reading: { a: mark(1, '2026-11-29T10:00:00.000Z', [0, 1]) } },
+        base,
+      ),
+    ).toBe(true);
+    expect(addsToSnapshot(snap([]), snap([]))).toBe(false);
+  });
+
+  it('un dispositivo con solo punti di lettura scrive la copia', async () => {
+    const vault = new MemoryVault();
+    const store = new MemoryStore({
+      ...snap([]),
+      reading: { a: mark(0, '2026-11-29T10:00:00.000Z') },
+    });
+    expect(await syncProgress(store, vault)).toMatchObject({ status: 'synced', revision: 1 });
+    expect(vault.stored?.reading?.a?.chapter).toBe(0);
   });
 });

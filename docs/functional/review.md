@@ -13,7 +13,8 @@ Ogni risposta alle domande del **feed** entra nel ripasso del suo **concetto** (
 - Se oggi non scade niente: **Ripassa in anticipo**, con i concetti già visti che ricordi meno.
 - La **serie di giorni**: quanti giorni di fila hai completato un ripasso. Si interrompe se salti un giorno.
 - **Concetti deboli**: quelli che hai sbagliato almeno una volta e non sono ancora stabili, con il numero di errori.
-- **Per modulo**: una barra per capitolo del corso. La parte piena sono i concetti **stabili** (li ricordi da almeno una settimana), la parte chiara quelli visti almeno una volta.
+- **Epicode / Libri**: se studi anche un libro, in alto scegli la fonte. *Libri* ripassa i concetti dei libri in modalità studio, con le domande dei loro capitoli; il feed principale resta solo Epicode.
+- **Per modulo** (o **Per libro** con il filtro Libri): una barra per capitolo del corso, o per libro. La parte piena sono i concetti **stabili** (li ricordi da almeno una settimana), la parte chiara quelli visti almeno una volta.
 
 Prima di aver risposto a qualche domanda del feed il Ripasso è vuoto e lo dice: il ripasso non anticipa lo studio, quindi un concetto che non hai ancora incontrato non entra.
 
@@ -61,7 +62,7 @@ Gli esercizi d'esame del corso (il materiale *Exam Prep* che sta nello zip delle
 I progressi del ripasso (stato di ogni concetto, storico delle risposte, giorni di ripasso) stanno sul dispositivo, in IndexedDB. In navigazione privata alcuni browser non permettono di salvarli: la schermata lo dice e il ripasso non viene ricordato. Anche le bozze delle risposte agli esercizi, gli ultimi punteggi e la lingua dei suggerimenti restano sul dispositivo; le domande d'esame se ne tiene una copia per usarle offline.
 
 ## Telefono e PC
-I progressi si **sincronizzano** tra i dispositivi in forma **cifrata sul dispositivo** ([ADR 0018](../decisions/0018-encrypted-progress-sync.md)): la chiave nasce dalla password nel browser e il server ne conserva una copia che non può leggere.
+I progressi (compresi quelli dei libri e il punto di lettura di ogni libro) si **sincronizzano** tra i dispositivi in forma **cifrata sul dispositivo** ([ADR 0018](../decisions/0018-encrypted-progress-sync.md)): la chiave nasce dalla password nel browser e il server ne conserva una copia che non può leggere.
 
 - Si sincronizza da solo: all'apertura del feed e del Ripasso, poco dopo le risposte, alla fine di un ripasso e quando l'app va in secondo piano. In fondo alla home del Ripasso una riga dice *Progressi sincronizzati*, *in attesa della rete* o *non riuscita: riprovo più tardi*.
 - Le risposte date su due dispositivi, anche offline, si sommano: nessuna si perde, e il ripasso di ogni concetto si ricalcola da tutte.
