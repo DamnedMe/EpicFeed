@@ -34,11 +34,12 @@ Nel lettore *Pagina* apre un pannello con capitolo, pagina (PDF) e il paragrafo 
 - **Progressi** di lettura e ripasso sul dispositivo e nella copia cifrata dell'ADR 0018, come per le lezioni.
 - **Limiti**: file fino a 200 MB, 200 capitoli, 300 libri per studente. I PDF senza testo vengono segnalati («serve OCR», fase successiva); i file protetti da DRM vengono rifiutati.
 
-## Come si realizza (4 PR)
+## Come si realizza (5 PR)
 1. Questo ADR, dominio e contratti bilingui del libro, tabelle e API.
 2. Server MCP: `importa_libro` (metadati, capitoli, lingua), ricerca del file sul PC, lettura dei capitoli, salvataggio del feed, prompt di elaborazione; nuovo `epicfeed.mcpb`.
 3. Libreria nell'app: voce Libri nella barra, catalogo, foglio *Nuovo libro*, copertine (caricate dall'app e da `importa_libro`).
-4. Lettore e studio del libro, Ripasso con filtro per fonte, documentazione e chiusura di M7.
+4. Lettore e studio del libro: idea, schede e domande, passaggi con *Salva*, *Chiedi*, *Pagina* e *Studia*, punto di lettura sul dispositivo.
+5. Ripasso con filtro per fonte, progressi dei libri nella copia cifrata, documentazione e chiusura di M7.
 
 ## Conseguenze
 - Il server vede titolo, capitoli, copertina e il feed generato (citazioni comprese), mai il file.
