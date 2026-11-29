@@ -16,6 +16,7 @@ auth.users ───────────────────────
      │ └──< generation_events
 lessons ─< lesson_feeds (source_version_ids → content_versions) ─ lesson_exam_packs (uno per feed)
 subjects ─< glossary_terms
+auth.users ─< books ─< book_chapters (feed del capitolo in JSON)
 ```
 
 | Tabella | Contenuto | Chiavi e vincoli principali |
@@ -39,6 +40,8 @@ subjects ─< glossary_terms
 | `glossary_terms` | Glossario bilingue della materia | (`subject_id`, `term_key`) univoci; termine inglese, traduzione, definizione `{ it, en }` |
 | `generation_events` | Registro delle chiamate del server MCP | utente, azione (`read`, `save`, `slides`), lezione, data: serve al limite di frequenza (120/ora) |
 | `progress_snapshots` | Copia **cifrata nel browser** dei progressi di studio ([ADR 0018](../decisions/0018-encrypted-progress-sync.md)) | PK `user_id`; `revision` ≥ 1 per la concorrenza ottimistica; `kdf`, `salt` (16 byte) e `iv` (12 byte) in base64; `ciphertext` base64 ≤ 4 milioni di caratteri. Il server non ha la chiave |
+| `books` | Libro personale, PDF o EPUB ([ADR 0022](../decisions/0022-books-m7.md), M7): titolo, autore, formato, modalità (`study`, `read`), lunghezza delle schede, lingua, pagine, dimensione, impronta SHA-256 del file, copertina | (`user_id`, `fingerprint`) univoci; pagine solo per il PDF (1–5.000); file ≤ 200 MB. Il file non arriva mai al server |
+| `book_chapters` | Capitolo di un libro e il suo feed (idea, passaggi, e in studio schede, domande e concetti, IT+EN) | (`book_id`, `position`) univoci, posizione 0–199; pagine (PDF) oppure `href` (EPUB); `status` (`pending`, `ready`, `error`) con `feed` presente solo se `ready`, ≤ 1 MB |
 | `import_events` | Registro degli import | utente, lezione, numero di parti, data: serve al limite di frequenza (60/ora) |
 
 Vincoli `CHECK` replicano nel database le regole del dominio (titoli 1–300 caratteri, posizioni ≥ 0, id Epicode con soli caratteri sicuri), così un dato non valido non entra nemmeno per errore. Un indice parziale su `content_versions` (`pending`, `failed`) rende veloce la ricerca delle versioni da generare; gli indici su `entitlements` servono alle policy RLS e coprono la chiave esterna composta (versione, parte).
@@ -56,7 +59,7 @@ Vincoli `CHECK` replicano nel database le regole del dominio (titoli 1–300 car
   - `lesson_feeds`: solo se lo studente possiede **tutte** le versioni elencate in `source_version_ids`. Le versioni stanno nella riga e non in una tabella collegata, perché la policy deve vederle tutte: una tabella con la sua RLS mostrerebbe alla policy solo quelle dello studente, e il controllo passerebbe sempre;
   - `glossary_terms`: se lo studente vede la materia; `generation_events` e `progress_snapshots`: solo le proprie righe;
   - `lessons` → `chapters` → `subjects` → `editions` → `study_programs`: visibili se è visibile almeno un elemento del livello sotto. Ogni policy guarda un solo livello e si appoggia alla RLS di quel livello, così la regola resta semplice da leggere e la visibilità risale da `entitlements` fino al corso.
-- Nessuna policy di scrittura, e in più le migrazioni `0001_harden_grants`, `0004_harden_grants_import`, `0006_harden_grants_generation`, `0009_harden_grants_progress`, `0011_harden_grants_exam`, `0013_harden_grants_exam_banks` `0015_harden_grants_exam_submissions`, `0017_harden_grants_feed_corrections` e `0019_harden_grants_study_questions` tolgono a `authenticated` i privilegi di insert/update/delete e ad `anon` ogni privilegio. Le scritture (import, generazione) le fa solo l'API sul server, dopo validazione e prova di possesso.
+- Nessuna policy di scrittura, e in più le migrazioni `0001_harden_grants`, `0004_harden_grants_import`, `0006_harden_grants_generation`, `0009_harden_grants_progress`, `0011_harden_grants_exam`, `0013_harden_grants_exam_banks` `0015_harden_grants_exam_submissions`, `0017_harden_grants_feed_corrections` `0019_harden_grants_study_questions` e `0021_harden_grants_books` tolgono a `authenticated` i privilegi di insert/update/delete e ad `anon` ogni privilegio. Le scritture (import, generazione) le fa solo l'API sul server, dopo validazione e prova di possesso.
 - Le policy usano `(select auth.uid())`, che Postgres valuta una volta per query invece che per riga (raccomandazione di Supabase per la latenza).
 
 ### Come è testato
@@ -97,6 +100,7 @@ Progetto: **EpicFeed** (`https://nxuysaeevxcncchqjtep.supabase.co`), creato il 1
 - M4 (PR 5, correzione di Claude): migrazioni `0014_exam_submissions` (tabella `exam_submissions`) e `0015_harden_grants_exam_submissions` (permessi), solo aggiunte: da applicare con il connettore dopo il merge.
 - M5 (PR 1, Segnala errore): migrazioni `0016_feed_corrections` (tabella `feed_corrections`) e `0017_harden_grants_feed_corrections` (permessi), solo aggiunte: da applicare con il connettore dopo il merge.
 - M6 (PR 4, domande in coda): migrazioni `0018_study_questions` (tabella `study_questions`) e `0019_harden_grants_study_questions` (permessi), solo aggiunte: da applicare con il connettore dopo il merge.
+- M7 (PR 1, libri): migrazioni `0020_books` (tabelle `books` e `book_chapters`) e `0021_harden_grants_books` (permessi), solo aggiunte: da applicare con il connettore dopo il merge.
 
 ### Applicare le migrazioni con Claude (connettore Supabase)
 Con il connettore Supabase collegato, Claude può applicare le migrazioni nuove con `apply_migration`, aggiungendo nella stessa migrazione la riga in `drizzle.__drizzle_migrations` (hash SHA-256 del file `.sql` e campo `when` del journal). Non serve la password del database.

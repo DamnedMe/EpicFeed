@@ -13,6 +13,7 @@ Mappa "funzione → file". La repo è organizzata in un pacchetto per funzione (
 | `feed` | schede a battute, domande, generazione via MCP, slide, correzioni personali (Segnala errore) | `/` | `packages/feed` |
 | `review` | ripasso FSRS e sincronizzazione cifrata | `/review` | `packages/review` (la cifratura della copia in `src/crypto`, `@epicfeed/review/crypto`; gli archivi del browser in `apps/web/src/features/review` e `sync`) |
 | `exam` | quiz di modulo, esercizi, correzione di Claude, colloquio | `/review#esame` | `packages/exam` |
+| `library` | libri personali in PDF o EPUB: catalogo, capitoli, feed di un capitolo (idea, passaggi, schede, domande) | `/library` (da M7, PR 3) | `packages/library` |
 | `assistant` | assistente nell'app con la chiave API dello studente (fornitori, contesto della scheda, richieste) e domande in coda per Claude Desktop | `/profile/assistant`, `/profile/questions`, *Chiedi a Claude* nel feed | `packages/assistant` (il browser in `apps/web/src/features/assistant`) |
 
 Pagine fuori dalle funzioni: `/login` (accesso), `/profile` e `/profile/saved` (preferenze e schede salvate); `/profile/assistant` e `/profile/questions` usano `features/assistant`.
@@ -52,6 +53,7 @@ Schema in `packages/db/src/schema/`, un file per funzione, migrazioni in `packag
 | Le mie lezioni | `lessons` (catalogo: `catalog`) |
 | Salvati | `saved` |
 | Assistente, Chiedi a Claude | `assistant` |
+| Libri, libreria | `library` (un libro: `book`) |
 | Accedi | `login` |
 | Import | `ingest` |
 | Generazione | `generation` (in `feed` ed `exam`: `features/<funzione>/api/generation-handler.ts`) |
@@ -66,4 +68,5 @@ Schema in `packages/db/src/schema/`, un file per funzione, migrazioni in `packag
 | `feed` | `packages/feed` | `db/src/schema/feed.ts` | `features/feed/api` | `features/feed` | `src/feed`, `src/study` |
 | `review` | `packages/review` | `db/src/schema/review.ts` | `features/review/api` | `features/review` | `src/study` (progressi) |
 | `exam` | `packages/exam` | `db/src/schema/exam.ts` | `features/exam/api` | `features/exam` | `src/exam` |
+| `library` | `packages/library` | `db/src/schema/library.ts` | `features/library/api` | | |
 | `assistant` | `packages/assistant` | `db/src/schema/assistant.ts` | `features/assistant/api` | `features/assistant`, `app/profile/questions` | `src/study/question-tools.ts` |

@@ -27,6 +27,7 @@
     "@epicfeed/exam": "workspace:*",
     "@epicfeed/feed": "workspace:*",
     "@epicfeed/ingest": "workspace:*",
+    "@epicfeed/library": "workspace:*",
     "@epicfeed/review": "workspace:*",
     "@epicfeed/shared": "workspace:*",
     "@epicfeed/ui": "workspace:*",

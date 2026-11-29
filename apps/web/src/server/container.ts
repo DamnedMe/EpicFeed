@@ -7,6 +7,18 @@ import {
 import { DrizzleProgressRepository } from '@epicfeed/review/infrastructure';
 import { DrizzleQuestionRepository } from '@epicfeed/assistant/infrastructure';
 import { AnswerQuestion, AskQuestion, DeleteQuestion, ListQuestions } from '@epicfeed/assistant';
+import { DrizzleBookRepository } from '@epicfeed/library/infrastructure';
+import {
+  CreateBook,
+  DeleteBook,
+  GetBook,
+  GetChapterFeed,
+  ListBooks,
+  ListBooksToProcess,
+  ReportChapterError,
+  SaveChapterFeed,
+  UpdateBook,
+} from '@epicfeed/library';
 import {
   DrizzleCorrectionRepository,
   DrizzleGenerationRepository,
@@ -94,6 +106,16 @@ export interface Services {
   readonly listQuestions: ListQuestions;
   readonly deleteQuestion: DeleteQuestion;
   readonly answerQuestion: AnswerQuestion;
+  /** Libri personali (ADR 0022). */
+  readonly createBook: CreateBook;
+  readonly listBooks: ListBooks;
+  readonly getBook: GetBook;
+  readonly updateBook: UpdateBook;
+  readonly deleteBook: DeleteBook;
+  readonly getChapterFeed: GetChapterFeed;
+  readonly listBooksToProcess: ListBooksToProcess;
+  readonly saveChapterFeed: SaveChapterFeed;
+  readonly reportChapterError: ReportChapterError;
 }
 
 let services: Services | undefined;
@@ -126,6 +148,7 @@ export function getServices(): Services {
   const submissions = new DrizzleExamSubmissionRepository(db);
   const corrections = new DrizzleCorrectionRepository(db);
   const questions = new DrizzleQuestionRepository(db);
+  const library = new DrizzleBookRepository(db);
   const verifier = new PossessionProofVerifier(systemClock);
   services = {
     importLesson: new ImportLesson({ catalog, verifier, clock: systemClock }),
@@ -166,6 +189,15 @@ export function getServices(): Services {
     listQuestions: new ListQuestions(questions),
     deleteQuestion: new DeleteQuestion(questions),
     answerQuestion: new AnswerQuestion(questions, systemClock),
+    createBook: new CreateBook(library),
+    listBooks: new ListBooks(library),
+    getBook: new GetBook(library),
+    updateBook: new UpdateBook(library, systemClock),
+    deleteBook: new DeleteBook(library),
+    getChapterFeed: new GetChapterFeed(library),
+    listBooksToProcess: new ListBooksToProcess(library),
+    saveChapterFeed: new SaveChapterFeed(library, systemClock),
+    reportChapterError: new ReportChapterError(library),
   };
   return services;
 }
