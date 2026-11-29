@@ -5,8 +5,9 @@ Next.js 16 (App Router, `src/proxy.ts` al posto del middleware), React 19, Tailw
 ## Pagine e API
 | Percorso | Cosa fa | Accesso |
 |---|---|---|
-| `/login` | Codice via email al primo accesso, poi email e password | pubblico |
-| `/login/callback` | Ritorno dal link dell'email di accesso (scambia il codice PKCE con la sessione) | pubblico |
+| `/login` | Codice via email al primo accesso, poi email e password; *Continua con Google* quando il fornitore è attivo | pubblico |
+| `/login/google` | Avvia l'accesso con Google (redirect alla schermata di Google, flusso PKCE) | pubblico |
+| `/login/callback` | Ritorno dal link dell'email o da Google (scambia il codice PKCE con la sessione) | pubblico |
 | `/login/password` | Imposta la password (almeno 12 caratteri) dopo il primo accesso | sessione |
 | `/` | **Feed di studio** a battute ([feed.md](../functional/feed.md)); la materia arriva da `GET /api/feed/subjects/{id}` | sessione |
 | `/profile` | **Io**: aspetto, preferenze di studio, totali, collegamenti | sessione |
@@ -76,6 +77,10 @@ Supabase Auth con email ([ADR 0007](../decisions/0007-generation-via-mcp-and-log
 2. l'email contiene un **link** che torna a `/login/callback` (flusso PKCE: funziona nel browser da cui è stato chiesto). Il **codice a 6 cifre** compare solo con un modello email personalizzato, che Supabase permette di modificare solo con un server SMTP proprio; l'app accetta entrambi;
 3. entrato, al primo accesso imposta una password (salvata da Supabase; `user_metadata.password_set` ricorda che l'ha fatto);
 4. dalle volte successive entra con email e password.
+
+**Continua con Google** (M8): il pulsante compare solo se Google è attivo nel progetto Supabase (`server/auth-providers.ts` legge `GET /auth/v1/settings`, in cache dieci minuti; un errore lo nasconde). È un link a `/login/google` e non un form, perché `form-action 'self'` della CSP bloccherebbe il redirect verso Google. Il ritorno passa da `/login/callback` come il link dell'email: un account Google con un'email fuori da `ALLOWED_EMAILS` viene disconnesso subito (`?errore=account`). Chi entra con Google la prima volta imposta comunque una password, da cui si ricava la chiave dei progressi cifrati (ADR 0018); nei dispositivi in cui entra con Google il Ripasso la chiede una volta. Supabase collega l'identità Google all'utente con la stessa email verificata.
+
+Configurazione (una volta): client OAuth *Applicazione web* in Google Cloud con origine l'indirizzo dell'app e URI di reindirizzamento `https://<progetto>.supabase.co/auth/v1/callback`; ID e segreto in Supabase › *Authentication › Sign In / Providers › Google*. Il segreto non va nella repo né nelle variabili di Vercel.
 
 Ogni pagina protetta richiama `requireUser()`, che ricontrolla l'allowlist. La sessione non è solo letta dal cookie: `getClaims` verifica in locale firma (ES256, chiave pubblica del progetto tenuta in memoria) e scadenza del token, senza una chiamata al server di autenticazione per pagina. Le pagine e azioni di accesso, il ritorno dal link e la creazione o revoca dei token chiedono invece conferma al server (`getCurrentUser({ verifyWithServer: true })`, cioè `getUser`), come pure il caso in cui il token dica che la password non è ancora impostata. Motivi e compromesso nell'[ADR 0016](../decisions/0016-app-responsiveness.md).
 
