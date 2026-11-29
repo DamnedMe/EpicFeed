@@ -41,7 +41,7 @@ Schema in `packages/db/src/schema/`, un file per funzione, migrazioni in `packag
 | --- | --- | --- |
 | Web app e API | `apps/web` | `src/app/` pagine e rotte (solo composizione); `src/features/<funzione>/` schermate e, in `api/`, gli handler delle API; `src/server/` parti comuni lato server e `container.ts` (montaggio); `src/proxy.ts` sicurezza e sessione |
 | Estensione Chrome | `apps/extension` | `src/entrypoints/` popup e script del portale, `src/lib/` logica |
-| Server MCP | `apps/mcp` | `src/main.ts`, `src/server.ts` (monta gli strumenti); `src/feed/` strumenti del feed e import delle slide; `src/exam/` pacchetti, banca degli esercizi e correzioni; `src/study/` assistente di studio (cerca lezione, concetti deboli, quiz al volo, segnala errore in chat); `view/quiz/` la scheda del quiz in chat |
+| Server MCP | `apps/mcp` | `src/main.ts`, `src/server.ts` (monta gli strumenti); `src/feed/` strumenti del feed e import delle slide; `src/exam/` pacchetti, banca degli esercizi e correzioni; `src/study/` assistente di studio (cerca lezione, concetti deboli, quiz al volo, segnala errore in chat); `src/library/` libri PDF ed EPUB (lettura del file, ricerca sul PC, strumenti); `view/quiz/` la scheda del quiz in chat |
 
 ## Nomi nell'interfaccia e nel codice
 

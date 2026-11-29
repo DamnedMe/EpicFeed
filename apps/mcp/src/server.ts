@@ -25,11 +25,16 @@ import { fileQuizView } from './study/quiz-view.js';
 import type { QuizViewSource } from './study/quiz-view.js';
 import type { StudyApi } from './study/tools.js';
 import { registerStudyTools } from './study/tools.js';
+import type { BookFiles, LibraryApi } from './library/tools.js';
+import { defaultBookFiles, registerLibraryTools } from './library/tools.js';
+import { BookLocator } from './library/locator.js';
+import { BOOK_SERVER_INSTRUCTIONS } from './library/prompt.js';
+import { defaultDataDir } from './feed/slides/store.js';
 import type { SlidesToolkit } from './feed/slides/toolkit.js';
 import { defaultSlidesToolkit } from './feed/slides/toolkit.js';
 
 /** Versione del server MCP, mostrata a Claude Desktop. */
-export const SERVER_VERSION = '0.3.0';
+export const SERVER_VERSION = '0.4.0';
 
 /** Operazioni dell'API usate dagli strumenti (sostituibili nei test). */
 export type GenerationApi = FeedApi &
@@ -40,7 +45,8 @@ export type GenerationApi = FeedApi &
   StudyApi &
   StudyLibraryApi &
   ProgressApi &
-  QuestionApi;
+  QuestionApi &
+  LibraryApi;
 
 /**
  * Crea il server MCP di EpicFeed con gli strumenti di generazione del feed
@@ -49,7 +55,8 @@ export type GenerationApi = FeedApi &
  * correzione delle risposte ({@link registerCorrectionTools}); quelli di
  * *Segnala errore* (M5, {@link registerReportTools}); e quelli
  * dell'assistente di studio (M6, {@link registerStudyTools},
- * {@link registerQuizTools}, {@link registerQuestionTools}).
+ * {@link registerQuizTools}, {@link registerQuestionTools}); e quelli dei
+ * libri (M7, {@link registerLibraryTools}).
  *
  * Il server tiene in memoria il token (dentro `api`) e, se lo studente le ha
  * impostate, email e password per aprire sul PC la copia cifrata dei
@@ -59,6 +66,7 @@ export type GenerationApi = FeedApi &
  * @param slides - Operazioni sui PDF delle slide (sostituibili nei test).
  * @param credentials - Email e password di EpicFeed, oppure `null`.
  * @param quizView - Pagina della scheda del quiz al volo (sostituibile nei test).
+ * @param books - File dei libri sul PC (sostituibili nei test).
  * @returns Il server, da collegare a un trasporto (stdio in produzione).
  */
 export function createEpicFeedServer(
@@ -66,11 +74,12 @@ export function createEpicFeedServer(
   slides: SlidesToolkit = defaultSlidesToolkit(),
   credentials: ProgressCredentials | null = null,
   quizView: QuizViewSource = fileQuizView(),
+  books: BookFiles = defaultBookFiles(new BookLocator(defaultDataDir())),
 ): McpServer {
   const server = new McpServer(
     { name: 'epicfeed', title: 'EpicFeed', version: SERVER_VERSION },
     {
-      instructions: `${SERVER_INSTRUCTIONS}\n${REPORT_SERVER_INSTRUCTIONS}\n\n${EXAM_SERVER_INSTRUCTIONS}\n${CORRECTION_SERVER_INSTRUCTIONS}\n\n${STUDY_SERVER_INSTRUCTIONS}`,
+      instructions: `${SERVER_INSTRUCTIONS}\n${REPORT_SERVER_INSTRUCTIONS}\n\n${EXAM_SERVER_INSTRUCTIONS}\n${CORRECTION_SERVER_INSTRUCTIONS}\n\n${STUDY_SERVER_INSTRUCTIONS}\n\n${BOOK_SERVER_INSTRUCTIONS}`,
     },
   );
   registerFeedTools(server, api, slides);
@@ -83,5 +92,6 @@ export function createEpicFeedServer(
   registerStudyTools(server, { api, library, progress });
   registerQuizTools(server, { library, progress, view: quizView });
   registerQuestionTools(server, { api, library });
+  registerLibraryTools(server, api, books);
   return server;
 }

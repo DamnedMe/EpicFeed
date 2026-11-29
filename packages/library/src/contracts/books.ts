@@ -125,3 +125,93 @@ export const MAX_BOOK_REQUEST_BYTES = 128 * 1024;
 
 /** Corpo massimo del salvataggio del feed di un capitolo (due lingue e paragrafi: ~100 KB). */
 export const MAX_CHAPTER_FEED_BYTES = 512 * 1024;
+
+// ---------------------------------------------------------------------------
+// Risposte dell'API, validate dal server MCP e dall'app
+// ---------------------------------------------------------------------------
+
+const bookModeSchema = z.enum(['study', 'read']);
+
+/** Avanzamento dell'elaborazione di un libro. */
+export const bookProgressSchema = z.object({
+  ready: z.number().int().min(0),
+  total: z.number().int().min(0),
+  failed: z.number().int().min(0),
+  status: z.enum(['new', 'processing', 'ready']),
+});
+
+/** Libro salvato, come lo restituisce l'API. */
+export const storedBookSchema = z.object({
+  id: z.uuid(),
+  title: z.string(),
+  author: z.string().nullable(),
+  format: z.enum(['pdf', 'epub']),
+  mode: bookModeSchema,
+  clipLength: z.enum(['short', 'medium', 'long']),
+  language: z.string(),
+  pageCount: z.number().int().nullable(),
+  fileBytes: z.number().int(),
+  fingerprint: z.string(),
+  coverPath: z.string().nullable(),
+  createdAt: z.string(),
+  updatedAt: z.string(),
+});
+
+/** Capitolo salvato. */
+export const storedChapterSchema = z.object({
+  id: z.uuid(),
+  position: z.number().int().min(0),
+  title: z.string(),
+  pageStart: z.number().int().optional(),
+  pageEnd: z.number().int().optional(),
+  href: z.string().optional(),
+  included: z.boolean(),
+  status: z.enum(['pending', 'ready', 'error']),
+});
+
+/** Libro nella libreria. */
+export const bookSummarySchema = storedBookSchema.extend({ progress: bookProgressSchema });
+
+/** Libro con i capitoli. */
+export const bookDetailSchema = bookSummarySchema.extend({
+  chapters: z.array(storedChapterSchema),
+});
+
+/** Risposta di `GET /api/books`. */
+export const booksResponseSchema = z.object({ books: z.array(bookSummarySchema) });
+
+/** Risposta di `GET /api/books/{id}` e `GET /api/generation/books/{id}`. */
+export const bookResponseSchema = z.object({ book: bookDetailSchema });
+
+/** Risposta di `GET /api/generation/books`. */
+export const booksToProcessResponseSchema = z.object({
+  books: z.array(
+    z.object({
+      book: storedBookSchema,
+      progress: bookProgressSchema,
+      nextChapter: storedChapterSchema,
+    }),
+  ),
+});
+
+/** Risposta di `POST /api/generation/books`. */
+export const bookCreatedResponseSchema = z.object({
+  bookId: z.uuid(),
+  created: z.boolean(),
+});
+
+/** Risposta di `PUT /api/generation/books/{id}/chapters/{n}`. */
+export const chapterSavedResponseSchema = z.object({ progress: bookProgressSchema });
+
+/** Risposta di `GET /api/books/{id}/chapters/{n}`. */
+export const chapterFeedResponseSchema = z.object({
+  chapter: z.object({
+    bookId: z.uuid(),
+    position: z.number().int(),
+    title: z.string(),
+    mode: bookModeSchema,
+    promptVersion: z.string(),
+    generatedAt: z.string(),
+    feed: chapterFeedDraftSchema.extend({ mode: bookModeSchema }),
+  }),
+});

@@ -101,6 +101,11 @@ async function connect(
         createdAt: '2026-11-28T10:00:00.000Z',
       }),
     ),
+    createBook: vi.fn(() => Promise.reject(new Error('non usato'))),
+    listBooksToProcess: vi.fn(() => Promise.reject(new Error('non usato'))),
+    readBook: vi.fn(() => Promise.reject(new Error('non usato'))),
+    saveChapterFeed: vi.fn(() => Promise.reject(new Error('non usato'))),
+    reportChapterError: vi.fn(() => Promise.reject(new Error('non usato'))),
     ...overrides,
   } satisfies GenerationApi;
   const [clientSide, serverSide] = InMemoryTransport.createLinkedPair();

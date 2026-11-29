@@ -67,6 +67,9 @@ importers:
       '@epicfeed/feed':
         specifier: workspace:*
         version: link:../../packages/feed
+      '@epicfeed/library':
+        specifier: workspace:*
+        version: link:../../packages/library
       '@epicfeed/review':
         specifier: workspace:*
         version: link:../../packages/review

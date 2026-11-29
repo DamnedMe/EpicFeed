@@ -95,6 +95,7 @@ Gira sul PC dello studente dentro Claude Desktop, come estensione `.mcpb`. Parla
 | `src/exam/prompt.ts`, `src/exam/pack-tools.ts` | Istruzioni versionate (`EXAM_PROMPT_VERSION`) e strumenti dei pacchetti d'esame (`registerExamTools`). Ricorda in memoria concetti e domande del feed letto, per il controllo locale. |
 | `src/tool-results.ts` | Risultati comuni: testo, elenco dei problemi da correggere, errori dell'API spiegati a Claude. |
 | `src/config.ts` | Legge `EPICFEED_TOKEN` e `EPICFEED_API_URL` (dalle impostazioni dell'estensione). Senza token valido il server parte lo stesso e ogni strumento risponde come crearne uno. Da M6 legge anche `EPICFEED_EMAIL` ed `EPICFEED_PASSWORD`, facoltativi, per aprire i progressi. |
+| `src/library/` | Libri (M7): apertura di PDF ed EPUB sul PC, ricerca del file, strumenti (sezione *Libri*). |
 | `src/study/` | Assistente di studio (M6): libreria delle materie in memoria, ricerca, concetti deboli, lettura dei progressi cifrati, *Segnala errore* in chat (sezione *Assistente di studio*). |
 | `src/main.ts` | Avvio su stdio; i log vanno solo su stderr (stdout è il canale MCP). |
 
@@ -123,8 +124,13 @@ Strumenti (nomi in italiano, perché Claude li mostra allo studente):
 | `segnala_errore { subjectId, kind, …, confirmed }` | Anteprima (`confirmed: false`) e salvataggio (`confirmed: true`) di una correzione chiesta in chat. |
 | `domande_in_attesa` | Domande di *Chiedi a Claude* fatte senza chiave (fino a 5 per volta), ciascuna con la scheda o la domanda del feed su cui è stata fatta e le istruzioni. |
 | `rispondi_domanda { id, risposta }` | Salva la risposta, che lo studente legge in *Io › Le mie domande*. |
+| `importa_libro { percorso, modalita, lunghezza?, lingua?, capitoli?, escludi? }` | Aggiunge un libro PDF o EPUB dal PC (sezione *Libri*). |
+| `libri_da_elaborare` | Libri con capitoli ancora senza feed, con il prossimo capitolo. |
+| `leggi_capitolo { libro_id, capitolo?, percorso? }` | Testo del capitolo dal file sul PC e istruzioni del feed. |
+| `salva_feed_capitolo { libro_id, capitolo, modalita, feed }` | Controlla il feed con `checkChapterFeed` e lo invia con `BOOK_PROMPT_VERSION`. |
+| `segnala_capitolo { libro_id, capitolo, motivo }` | Segna un capitolo che non si può elaborare. |
 
-Il prompt MCP `genera_lezioni` avvia la generazione di tutte le lezioni nuove; `genera_domande_esame` quella dei pacchetti d'esame; `correggi_risposte` la correzione delle risposte inviate dall'app; `sistema_segnalazioni` il completamento delle segnalazioni; `rispondi_domande` le risposte alle domande in coda. Le istruzioni del server (`SERVER_INSTRUCTIONS`) dicono a Claude l'ordine degli strumenti e di non chiedere conferma lezione per lezione. Un `409 CONFLICT` suggerisce di rileggere la lezione; un `401` di creare un nuovo token. Gli errori inattesi non mostrano dettagli.
+Il prompt MCP `genera_lezioni` avvia la generazione di tutte le lezioni nuove; `genera_domande_esame` quella dei pacchetti d'esame; `correggi_risposte` la correzione delle risposte inviate dall'app; `sistema_segnalazioni` il completamento delle segnalazioni; `rispondi_domande` le risposte alle domande in coda; `elabora_libri` il feed dei capitoli dei libri. Le istruzioni del server (`SERVER_INSTRUCTIONS`) dicono a Claude l'ordine degli strumenti e di non chiedere conferma lezione per lezione. Un `409 CONFLICT` suggerisce di rileggere la lezione; un `401` di creare un nuovo token. Gli errori inattesi non mostrano dettagli.
 
 ### Slide dallo zip (`importa_slide`, ADR 0012)
 Tutto avviene sul PC; a EpicFeed arriva solo il testo.
@@ -142,7 +148,7 @@ Tutto avviene sul PC; a EpicFeed arriva solo il testo.
 **Figure durante la generazione**: `leggi_lezione` cerca nell'indice i PDF delle presentazioni della lezione, sceglie le pagine con figure e le disegna in PNG larghi 1.280 pixel con `@napi-rs/canvas`, al massimo 8 per lezione, le più ricche prima e poi in ordine di lettura. Ogni immagine arriva a Claude come contenuto `image`, preceduta da "Figura: Slide n, pagina p". Pagina con figura: punteggio ≥ 6, dove il punteggio conta i tracciati vettoriali oltre il minimo comune a tutte le pagine (sfondi, barre del modello) più 6 per ogni immagine che non compare con le stesse dimensioni in più di metà delle pagine (loghi del modello). Soglia e tetto sono da tarare sulle slide reali del corso DSA. Se i PDF non si trovano più (zip spostato), `leggi_lezione` lo dice e la generazione continua con il solo testo.
 
 ### Pacchetto `.mcpb`
-`pnpm --filter @epicfeed/mcp build` compila e crea con esbuild `bundle/server/index.js`, un unico file con tutte le dipendenze JavaScript, la scheda del quiz `bundle/server/quiz-view.html`, più `manifest.json` (versione presa da `package.json`) e `icon.png`. Restano fuori dal file solo pdf.js e `@napi-rs/canvas` (worker, font, WebAssembly e libreria nativa), copiati in `bundle/server/node_modules` con il binario del sistema su cui si compila. `pnpm --filter @epicfeed/mcp run pack` aggiunge i binari di `@napi-rs/canvas` per Windows x64 e macOS (scaricati da npm con la stessa versione), toglie quelli degli altri sistemi e produce `apps/mcp/epicfeed.mcpb` (circa 45 MB) con lo strumento ufficiale `@anthropic-ai/mcpb`. pdf.js si carica solo quando servono le slide: se la libreria nativa non partisse, il resto della generazione funziona lo stesso. Il manifest (versione 0.3) chiede due impostazioni: il token (campo `sensitive`, quindi salvato da Claude Desktop nel portachiavi del sistema) e l'indirizzo di EpicFeed (predefinito quello di produzione). Piattaforme: Windows e macOS; Node è quello incluso in Claude Desktop.
+`pnpm --filter @epicfeed/mcp build` compila e crea con esbuild `bundle/server/index.js`, un unico file con tutte le dipendenze JavaScript, la scheda del quiz `bundle/server/quiz-view.html`, più `manifest.json` (versione presa da `package.json`) e `icon.png`. Restano fuori dal file solo pdf.js e `@napi-rs/canvas` (worker, font, WebAssembly e libreria nativa), copiati in `bundle/server/node_modules` con il binario del sistema su cui si compila. `pnpm --filter @epicfeed/mcp run pack` aggiunge i binari di `@napi-rs/canvas` per Windows x64 e macOS (scaricati da npm con la stessa versione), toglie quelli degli altri sistemi e produce `apps/mcp/epicfeed.mcpb` (circa 45 MB) con lo strumento ufficiale `@anthropic-ai/mcpb`. pdf.js si carica solo quando servono le slide: se la libreria nativa non partisse, il resto della generazione funziona lo stesso. Il manifest (versione 0.4) chiede due impostazioni: il token (campo `sensitive`, quindi salvato da Claude Desktop nel portachiavi del sistema) e l'indirizzo di EpicFeed (predefinito quello di produzione). Piattaforme: Windows e macOS; Node è quello incluso in Claude Desktop.
 
 **Prova in Electron** (`scripts/smoke/`, workflow `mcp-windows.yml`): il pacchetto si prova come lo usa Claude Desktop. `run.mjs` estrae il `.mcpb` in una cartella con spazi nel nome (come `Claude Extensions` sotto il profilo utente), copia accanto a `server/index.js` la prova `server-smoke.mjs` (unita da `build.mjs`, usa gli stessi pdf.js e @napi-rs/canvas del pacchetto) e la avvia in un *utility process* di Electron (`electron-main.mjs`) con la stessa versione di Electron di Claude Desktop (45.3.3, Node 24). La prova importa le slide dello zip di prova con un'API finta, controlla il testo e disegna le figure come `leggi_lezione`. Il workflow crea il pacchetto su Linux, come quello consegnato, e lo prova su `windows-latest`; parte solo quando cambiano `apps/mcp`, `core`, `contracts` o il lockfile. In locale: `pnpm --filter @epicfeed/mcp build`, `node apps/mcp/scripts/smoke/build.mjs`, poi `node apps/mcp/smoke-kit/run.mjs apps/mcp/bundle <cartella con node_modules/electron>` (su Linux si prova la cartella `bundle/`, perché il `.mcpb` contiene solo i binari di Windows e macOS). Ogni nuovo pacchetto si consegna solo dopo che questa prova passa su Windows.
 
@@ -267,3 +273,29 @@ Claude Desktop ──▶ server MCP (sul PC) ──▶ API EpicFeed (token "gene
 - **API**: gli endpoint usano il token "genera" e il limite di frequenza della generazione (`read` per le letture, `save` per le correzioni e la scrittura dei progressi). `PUT /api/generation/progress` è lo stesso `PUT` della sincronizzazione dell'app (`progressPutSchema`, `409` se la revisione è cambiata). `GET /api/generation/study/subjects/:id` restituisce la materia nella stessa forma di `GET /api/feed/subjects/:id` (`subjectFeedResponseSchema`), senza ETag né riallineamento dei minuti, che restano alla web app.
 
 Uso: in Claude Desktop, "dove si parla di AVL nelle mie lezioni?", "su cosa vado peggio in DSA?", "interrogami sui miei concetti deboli", "la scheda sugli heap dice O(n), è sbagliato", "rispondi alle mie domande di EpicFeed" (o i prompt `studia_con_epicfeed` e `rispondi_domande`).
+
+## Libri (M7)
+Decisioni: [ADR 0022](../decisions/0022-books-m7.md). Il file del libro resta sul PC: il server MCP lo legge in locale e a EpicFeed arrivano solo la scheda del libro (titolo, autore, capitoli, impronta) e il feed dei capitoli.
+
+```
+Claude Desktop ──▶ server MCP (sul PC) ──▶ API EpicFeed (token "genera")
+   │  importa_libro        POST /api/generation/books                      scheda del libro, file letto sul PC
+   │  libri_da_elaborare   GET  /api/generation/books                      capitoli da fare, dal libro più vecchio
+   │  leggi_capitolo       GET  /api/generation/books/:id                  testo dal file, istruzioni
+   │  salva_feed_capitolo  PUT  /api/generation/books/:id/chapters/:n      avanzamento del libro
+   └─ segnala_capitolo     POST /api/generation/books/:id/chapters/:n/error
+```
+
+| File (`apps/mcp/src/library`) | Ruolo |
+|---|---|
+| `book-file.ts` | `openBookFile`: riconosce il formato dal contenuto (`%PDF` o zip EPUB), calcola l'impronta SHA-256, legge metadati, capitoli e testo; un capitolo passa a Claude al massimo per 180.000 caratteri. `chaptersFromOutline` ricava le pagine dei capitoli dai segnalibri; `guessLanguage` la lingua dalle parole più frequenti, se il file non la dichiara. |
+| `pdf-book.ts` | PDF con pdf.js (lo stesso delle slide): metadati, segnalibri di primo livello con la pagina, prima riga di ogni pagina (per i PDF senza segnalibri), testo di un intervallo con i segni `[p. N]`, copertina dalla prima pagina (JPEG largo 480 pixel). Un PDF con meno di 80 caratteri per pagina è una scansione: serve l'OCR, che EpicFeed non fa ancora. I PDF con password vengono rifiutati. |
+| `epub.ts` | EPUB con `yauzl`, tutto in memoria con tetti di dimensione: `container.xml`, OPF, spine, indice dal `nav` (EPUB 3) o dal `toc.ncx` (EPUB 2), copertina. Ogni voce dell'indice di primo livello prende i documenti dello spine fino alla successiva; senza indice, un capitolo per documento con testo. Rifiuta i file con `rights.xml` o con `encryption.xml` che cifra altro oltre ai font (offuscamento ammesso). |
+| `locator.ts` | `BookLocator`: per un libro aggiunto dall'app ritrova il file per dimensione e impronta in Documenti\EpicFeed\Libri, Documenti, Download e Scrivania (fino a 3 livelli, al massimo 5.000 file), poi lo ricorda in `books.json` nella cartella dei dati di EpicFeed. |
+| `tools.ts`, `prompt.ts` | Strumenti, istruzioni versionate (`BOOK_PROMPT_VERSION`) e prompt `elabora_libri`. Tengono in memoria l'ultimo file aperto e i capitoli letti, per il controllo locale del feed. |
+
+- **PDF senza segnalibri**: `importa_libro` restituisce la prima riga di ogni pagina; Claude riconosce i titoli e lo richiama con `capitoli: [{ titolo, pagina_inizio }]`.
+- **Modalità cambiata dall'app**: `salva_feed_capitolo` riceve `409` e chiede di rileggere il capitolo.
+- **File non trovato**: `leggi_capitolo` chiede a Claude di domandare allo studente dove sta il file e di richiamarlo con `percorso`.
+
+Uso: in Claude Desktop, "aggiungi a EpicFeed il libro Downloads\algoritmi.pdf, da studiare", poi "elabora i miei libri di EpicFeed" (o il prompt `elabora_libri`).

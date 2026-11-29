@@ -25,6 +25,13 @@ import type {
 } from '@epicfeed/exam';
 import type { ProgressPut, ProgressResponse } from '@epicfeed/review';
 import type { StoredQuestion } from '@epicfeed/assistant';
+import type { CreateBookRequest, SaveChapterFeedRequest } from '@epicfeed/library';
+import {
+  bookCreatedResponseSchema,
+  bookResponseSchema,
+  booksToProcessResponseSchema,
+  chapterSavedResponseSchema,
+} from '@epicfeed/library';
 import { questionsResponseSchema } from '@epicfeed/assistant';
 import { apiErrorSchema } from '@epicfeed/shared';
 import { progressPutResponseSchema, progressResponseSchema } from '@epicfeed/review';
@@ -416,6 +423,80 @@ export class EpicFeedApi {
     await this.request(
       `/api/generation/questions/${encodeURIComponent(id)}/answer`,
       { method: 'POST', body: JSON.stringify({ answer }) },
+      completionSavedSchema,
+    );
+  }
+
+  /**
+   * Crea un libro letto sul PC (M7, ADR 0022). Lo stesso file restituisce il libro esistente.
+   *
+   * @param body - Libro con i capitoli.
+   * @returns Id del libro e se è nuovo.
+   */
+  async createBook(body: CreateBookRequest): Promise<z.infer<typeof bookCreatedResponseSchema>> {
+    return this.request(
+      '/api/generation/books',
+      { method: 'POST', body: JSON.stringify(body) },
+      bookCreatedResponseSchema,
+    );
+  }
+
+  /**
+   * Libri con capitoli da elaborare, ognuno con il prossimo capitolo.
+   *
+   * @returns La risposta validata.
+   */
+  async listBooksToProcess(): Promise<z.infer<typeof booksToProcessResponseSchema>> {
+    return this.request('/api/generation/books', { method: 'GET' }, booksToProcessResponseSchema);
+  }
+
+  /**
+   * Scheda di un libro con i capitoli.
+   *
+   * @param bookId - Libro.
+   * @returns Il libro.
+   */
+  async readBook(bookId: string): Promise<z.infer<typeof bookResponseSchema>['book']> {
+    const { book } = await this.request(
+      `/api/generation/books/${encodeURIComponent(bookId)}`,
+      { method: 'GET' },
+      bookResponseSchema,
+    );
+    return book;
+  }
+
+  /**
+   * Salva il feed di un capitolo.
+   *
+   * @param bookId - Libro.
+   * @param position - Capitolo.
+   * @param body - Modalità, versione del prompt e feed.
+   * @returns L'avanzamento del libro.
+   */
+  async saveChapterFeed(
+    bookId: string,
+    position: number,
+    body: SaveChapterFeedRequest,
+  ): Promise<z.infer<typeof chapterSavedResponseSchema>['progress']> {
+    const { progress } = await this.request(
+      `/api/generation/books/${encodeURIComponent(bookId)}/chapters/${String(position)}`,
+      { method: 'PUT', body: JSON.stringify(body) },
+      chapterSavedResponseSchema,
+    );
+    return progress;
+  }
+
+  /**
+   * Segnala un capitolo che non si riesce a elaborare.
+   *
+   * @param bookId - Libro.
+   * @param position - Capitolo.
+   * @param error - Motivo, mostrato nell'app.
+   */
+  async reportChapterError(bookId: string, position: number, error: string): Promise<void> {
+    await this.request(
+      `/api/generation/books/${encodeURIComponent(bookId)}/chapters/${String(position)}/error`,
+      { method: 'POST', body: JSON.stringify({ error }) },
       completionSavedSchema,
     );
   }

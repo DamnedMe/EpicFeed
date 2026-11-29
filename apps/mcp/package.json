@@ -1,6 +1,6 @@
 {
   "name": "@epicfeed/mcp",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "private": true,
   "description": "Server MCP di EpicFeed per Claude Desktop: genera schede, quiz e concetti delle lezioni importate (M2) e fa da assistente di studio (M6).",
   "type": "module",
@@ -15,6 +15,7 @@
     "@epicfeed/assistant": "workspace:*",
     "@epicfeed/exam": "workspace:*",
     "@epicfeed/feed": "workspace:*",
+    "@epicfeed/library": "workspace:*",
     "@epicfeed/review": "workspace:*",
     "@epicfeed/shared": "workspace:*",
     "@modelcontextprotocol/ext-apps": "1.7.5",
