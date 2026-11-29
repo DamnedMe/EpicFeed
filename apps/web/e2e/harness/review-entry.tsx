@@ -4,6 +4,7 @@
  * d'esame. I progressi stanno nell'IndexedDB vero del browser di prova.
  */
 import { examFixture, fixture } from './fixture';
+import { fixtureBook, fixtureChapter } from '@/features/library/testing/chapter-fixture';
 import { mount } from './mount';
 import { ReviewPage } from './pages';
 
@@ -74,6 +75,11 @@ const toStored = (s: FakeSubmission) => ({
 
 window.fetch = (input: RequestInfo | URL, init?: RequestInit) => {
   const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+  // Libri studiati (filtro Libri del Ripasso): il libro di prova del lettore.
+  const chapter = /^\/api\/books\/[\w-]+\/chapters\/(\d+)$/.exec(url);
+  if (chapter)
+    return Promise.resolve(Response.json({ chapter: fixtureChapter(Number(chapter[1])) }));
+  if (url.startsWith('/api/books/')) return Promise.resolve(Response.json({ book: fixtureBook }));
   if (url.includes('/api/exam/subjects/')) return Promise.resolve(Response.json(examFixture));
   if (url.includes('/api/exam/submissions')) {
     const method = init?.method ?? 'GET';

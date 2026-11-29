@@ -8,6 +8,7 @@ import { BottomNav } from '@/components/bottom-nav';
 import { AssistantSettingsPanel } from '@/features/assistant/assistant-settings';
 import { FeedApp } from '@/features/feed/feed-app';
 import { BookDetailView } from '@/features/library/book-detail';
+import { BookReader } from '@/features/library/book-reader';
 import { LibraryApp } from '@/features/library/library-app';
 import type { SubjectFeed } from '@/features/feed/model';
 import { ReviewApp } from '@/features/review/review-app';
@@ -66,6 +67,22 @@ export function BookPage({ bookId }: { bookId: string }) {
   return (
     <div className="ef-page">
       <BookDetailView bookId={bookId} />
+      <BottomNav active="library" />
+    </div>
+  );
+}
+
+/** Lettore di un libro, come `src/app/library/[id]/read/page.tsx`. */
+export function ReaderPage({
+  bookId,
+  requestedChapter,
+}: {
+  bookId: string;
+  requestedChapter: number | null;
+}) {
+  return (
+    <div className="ef-app">
+      <BookReader bookId={bookId} requestedChapter={requestedChapter} />
       <BottomNav active="library" />
     </div>
   );

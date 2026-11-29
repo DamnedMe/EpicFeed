@@ -22,6 +22,20 @@ export const PROGRESS_SNAPSHOT_VERSION = 1;
 /** Giorni di ripasso conservati: più di un anno basta per la serie migliore. */
 export const MAX_REVIEW_DAYS = 400;
 
+/**
+ * Punto di lettura di un libro (M7, ADR 0022): capitolo e schermata da cui
+ * riprendere, capitoli finiti, data dell'ultimo aggiornamento.
+ */
+export interface ReadingMark {
+  readonly chapter: number;
+  readonly key: string;
+  readonly done: readonly number[];
+  readonly updatedAt: string;
+}
+
+/** Punti di lettura per libro. */
+export type ReadingMarks = Readonly<Record<string, ReadingMark>>;
+
 /** Progressi da sincronizzare. */
 export interface ProgressSnapshot {
   readonly version: typeof PROGRESS_SNAPSHOT_VERSION;
@@ -31,6 +45,11 @@ export interface ProgressSnapshot {
   readonly reviewDays: readonly string[];
   /** Serie di giorni migliore mai raggiunta (resta anche oltre i giorni conservati). */
   readonly bestStreak: number;
+  /**
+   * Punti di lettura dei libri. Facoltativo: le copie scritte prima di M7 non
+   * lo hanno, e un'app precedente lo ignora senza scartare la copia.
+   */
+  readonly reading?: ReadingMarks | undefined;
 }
 
 /** Copia vuota (dispositivo nuovo). */
@@ -69,6 +88,34 @@ function compareAnswers(a: AnswerRecord, b: AnswerRecord): number {
  * @param b - Seconda copia.
  * @returns L'unione, in ordine.
  */
+/**
+ * Unisce i punti di lettura: per ogni libro vale il più recente, i capitoli
+ * finiti si sommano.
+ *
+ * @param a - Primi punti.
+ * @param b - Secondi punti.
+ * @returns L'unione.
+ */
+export function mergeReadingMarks(a: ReadingMarks = {}, b: ReadingMarks = {}): ReadingMarks {
+  const merged: Record<string, ReadingMark> = { ...a };
+  for (const [bookId, mark] of Object.entries(b)) {
+    const other = merged[bookId];
+    if (!other) {
+      merged[bookId] = mark;
+      continue;
+    }
+    const latest = mark.updatedAt > other.updatedAt ? mark : other;
+    merged[bookId] = {
+      ...latest,
+      done: [...new Set([...other.done, ...mark.done])].sort((x, y) => x - y),
+    };
+  }
+  return merged;
+}
+
+/**
+ *
+ */
 export function mergeSnapshots(a: ProgressSnapshot, b: ProgressSnapshot): ProgressSnapshot {
   const answers = new Map<string, AnswerRecord>();
   for (const answer of [...a.answers, ...b.answers]) answers.set(answerKey(answer), answer);
@@ -81,6 +128,7 @@ export function mergeSnapshots(a: ProgressSnapshot, b: ProgressSnapshot): Progre
     answers: [...answers.values()].sort(compareAnswers),
     reviewDays,
     bestStreak: Math.max(a.bestStreak, b.bestStreak, streak.best),
+    reading: mergeReadingMarks(a.reading, b.reading),
   };
 }
 
@@ -90,14 +138,23 @@ export function mergeSnapshots(a: ProgressSnapshot, b: ProgressSnapshot): Progre
  *
  * @param merged - Unione.
  * @param base - Copia di partenza.
- * @returns `true` se l'unione ha risposte, giorni o una serie migliore in più.
+ * @returns `true` se l'unione ha risposte, giorni, una serie migliore o punti di lettura in più.
  */
 export function addsToSnapshot(merged: ProgressSnapshot, base: ProgressSnapshot): boolean {
   const baseKeys = new Set(base.answers.map(answerKey));
+  const baseReading = base.reading ?? {};
   return (
     merged.answers.some((answer) => !baseKeys.has(answerKey(answer))) ||
     merged.reviewDays.some((day) => !base.reviewDays.includes(day)) ||
-    merged.bestStreak > base.bestStreak
+    merged.bestStreak > base.bestStreak ||
+    Object.entries(merged.reading ?? {}).some(([bookId, mark]) => {
+      const other = baseReading[bookId];
+      return (
+        !other ||
+        mark.updatedAt > other.updatedAt ||
+        mark.done.some((chapter) => !other.done.includes(chapter))
+      );
+    })
   );
 }
 
@@ -204,7 +261,11 @@ export async function syncProgress(
     let pulled = false;
     if (remote === null) {
       local = await store.loadSnapshot();
-      if (local.answers.length === 0 && local.reviewDays.length === 0) {
+      if (
+        local.answers.length === 0 &&
+        local.reviewDays.length === 0 &&
+        Object.keys(local.reading ?? {}).length === 0
+      ) {
         return { status: 'synced', revision: null, pulled };
       }
     } else if (remote.snapshot === 'unreadable') {

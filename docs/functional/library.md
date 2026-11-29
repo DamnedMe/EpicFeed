@@ -25,4 +25,19 @@ Non entrano: file oltre 200 MB, PDF con password, PDF senza testo (scansioni, se
 - **Modalità**: passare da *Studiare* a *Solo leggere* (o il contrario) chiede conferma e rimette in coda tutti i capitoli.
 - **Elimina libro** toglie libro, feed e copertina da EpicFeed; il file sul PC resta.
 
-Il libro è visibile solo a te. Lettore, pannello *Pagina* e ripasso dei libri arrivano con l'ultima parte di M7.
+Il libro è visibile solo a te.
+
+## Leggere e studiare
+**Leggi** (o **Studia**, o **Riprendi** dal punto in cui eri) apre il lettore, un capitolo alla volta e una schermata per volta, come il feed. Toccando un capitolo pronto nella scheda del libro lo apri direttamente.
+
+- In alto: copertina, titolo, capitolo e pagina, la lingua (IT/EN) e la barra di avanzamento del capitolo.
+- Prima schermata: l'**idea chiave** del capitolo.
+- In *Studiare*: le **schede a battute** con la parola da indovinare e le **domande** (vero/falso con lo swipe, scelta multipla). Le risposte entrano nel ripasso del libro.
+- Poi i **passaggi chiave**: la citazione nella lingua del libro, la traduzione se il libro è in un'altra lingua e perché il passaggio conta. A destra:
+  - **Salva**: il passaggio finisce in *Salvati*, nella scheda del libro;
+  - **Chiedi**: *Chiedi a Claude* sul passaggio, con la tua chiave API;
+  - **Pagina**: capitolo, pagina e paragrafo intero, con la citazione evidenziata;
+  - **Studia** (solo per un libro in lettura): passa il libro in modalità studio e lo rimette in coda per Claude Desktop.
+- In fondo: **Capitolo successivo**, se è già pronto.
+
+Le risposte alle domande dei libri entrano nel **Ripasso**, con il filtro **Libri** in alto ([Ripasso](review.md)). Il punto di lettura e i capitoli letti viaggiano con la copia cifrata dei progressi, quindi riprendi dallo stesso punto sul telefono e sul PC; i passaggi salvati restano sul dispositivo. Un capitolo già aperto si rilegge anche senza rete. La libreria mostra **Continua** con l'ultimo libro aperto e, per i libri pronti, la percentuale letta.

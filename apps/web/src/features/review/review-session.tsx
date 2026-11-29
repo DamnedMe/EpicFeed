@@ -105,7 +105,7 @@ export function ReviewSession({ catalog, plan, onFinish, onExit }: ReviewSession
       bestStreak: Math.max(previous.bestStreak, streak),
     }));
     void recordStudyAnswer({
-      subjectId: catalog.subjectId,
+      subjectId: concept.subjectId,
       conceptKey: concept.key,
       questionId: question.key,
       source: 'review',

@@ -1,7 +1,16 @@
 import type { BookDetail, BookMode, BookSummary, ClipLength } from '@epicfeed/library';
-import { bookResponseSchema, booksResponseSchema } from '@epicfeed/library';
+import {
+  bookDetailSchema,
+  bookResponseSchema,
+  booksResponseSchema,
+  chapterFeedResponseSchema,
+} from '@epicfeed/library';
 import * as z from 'zod';
+import type { KeyValueStore } from '../feed/storage';
+import { defaultStore, readValue, writeValue } from '../feed/storage';
 import type { InspectedBook } from './book-inspector';
+import type { ChapterFeed } from './reader-model';
+import { READING_KEYS } from './reading-state';
 
 /**
  * Libri dal browser (ADR 0022): libreria, creazione dal foglio *Nuovo libro*,
@@ -73,11 +82,13 @@ export async function listBooks(
  *
  * @param bookId - Libro.
  * @param fetchFn - Fetch del browser.
- * @returns Il libro.
+ * @param store - Spazio dei dati (copia per aprirlo senza rete).
+ * @returns Il libro, o la copia salvata se la rete manca.
  */
 export async function getBook(
   bookId: string,
   fetchFn: FetchLike = browserFetch,
+  store: KeyValueStore | null = defaultStore(),
 ): Promise<LibraryResult<BookDetail>> {
   const result = await call(
     `/api/books/${encodeURIComponent(bookId)}`,
@@ -86,7 +97,17 @@ export async function getBook(
     'Non riesco ad aprire il libro: riprova.',
     fetchFn,
   );
-  return result.status === 'ok' ? { status: 'ok', value: result.value.book as BookDetail } : result;
+  if (result.status === 'ok') {
+    const book = result.value.book as BookDetail;
+    writeValue(READING_KEYS.book(bookId), book, store);
+    return { status: 'ok', value: book };
+  }
+  // Senza rete si apre la copia della scheda, così i capitoli salvati restano leggibili.
+  const cached =
+    result.message === OFFLINE
+      ? readValue(READING_KEYS.book(bookId), bookDetailSchema.nullable(), null, store)
+      : null;
+  return cached ? { status: 'ok', value: cached as BookDetail } : result;
 }
 
 /** Scelte del foglio *Nuovo libro*. */
@@ -231,4 +252,54 @@ export function coverUrl(book: Pick<BookSummary, 'id' | 'coverPath' | 'updatedAt
   return book.coverPath
     ? `/api/books/${encodeURIComponent(book.id)}/cover?v=${encodeURIComponent(book.updatedAt)}`
     : null;
+}
+
+const chapterSchema = chapterFeedResponseSchema.shape.chapter;
+
+/**
+ * Copia del feed di un capitolo salvata sul dispositivo, per riaprirlo
+ * subito e senza rete.
+ *
+ * @param bookId - Libro.
+ * @param position - Capitolo.
+ * @param store - Spazio dei dati.
+ * @returns Il capitolo, oppure `null`.
+ */
+export function readCachedChapter(
+  bookId: string,
+  position: number,
+  store: KeyValueStore | null = defaultStore(),
+): ChapterFeed | null {
+  return readValue(READING_KEYS.chapter(bookId, position), chapterSchema.nullable(), null, store);
+}
+
+/**
+ * Il feed di un capitolo pronto. Se arriva lo salva sul dispositivo; se la
+ * rete manca restituisce la copia, quando c'è.
+ *
+ * @param bookId - Libro.
+ * @param position - Capitolo.
+ * @param fetchFn - Fetch del browser.
+ * @param store - Spazio dei dati.
+ * @returns Il capitolo e se viene dalla copia.
+ */
+export async function getChapter(
+  bookId: string,
+  position: number,
+  fetchFn: FetchLike = browserFetch,
+  store: KeyValueStore | null = defaultStore(),
+): Promise<LibraryResult<{ chapter: ChapterFeed; offline: boolean }>> {
+  const result = await call(
+    `/api/books/${encodeURIComponent(bookId)}/chapters/${String(position)}`,
+    { headers: { accept: 'application/json' } },
+    chapterFeedResponseSchema,
+    'Non riesco ad aprire il capitolo: riprova.',
+    fetchFn,
+  );
+  if (result.status === 'ok') {
+    writeValue(READING_KEYS.chapter(bookId, position), result.value.chapter, store);
+    return { status: 'ok', value: { chapter: result.value.chapter, offline: false } };
+  }
+  const cached = result.message === OFFLINE ? readCachedChapter(bookId, position, store) : null;
+  return cached ? { status: 'ok', value: { chapter: cached, offline: true } } : result;
 }

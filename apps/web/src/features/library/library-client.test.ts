@@ -1,12 +1,16 @@
 import { describe, expect, it, vi } from 'vitest';
+import type { KeyValueStore } from '../feed/storage';
 import type { InspectedBook } from './book-inspector';
+import { fixtureChapter } from './testing/chapter-fixture';
 import type { FetchLike } from './library-client';
 import {
   coverUrl,
   createBook,
   deleteBook,
   getBook,
+  getChapter,
   listBooks,
+  readCachedChapter,
   updateBook,
   uploadCover,
 } from './library-client';
@@ -132,5 +136,41 @@ describe('client dei libri', () => {
     expect(coverUrl({ id: bookId, coverPath: 'a/b.jpg', updatedAt: '2026-11-29T10:00:00Z' })).toBe(
       `/api/books/${bookId}/cover?v=2026-11-29T10%3A00%3A00Z`,
     );
+  });
+
+  it('apre un capitolo e lo salva; senza rete usa la copia del capitolo e del libro', async () => {
+    const memory = new Map<string, string>();
+    const store: KeyValueStore = {
+      getItem: (key) => memory.get(key) ?? null,
+      setItem: (key, value) => {
+        memory.set(key, value);
+      },
+      removeItem: (key) => {
+        memory.delete(key);
+      },
+    };
+    const chapter = { ...fixtureChapter(0), bookId };
+    const offline = () => Promise.reject(new Error('offline'));
+
+    expect(await getChapter(bookId, 0, offline, store)).toMatchObject({ status: 'failed' });
+    expect(readCachedChapter(bookId, 0, store)).toBeNull();
+
+    const fresh = await getChapter(bookId, 0, () => json({ chapter }), store);
+    expect(fresh).toMatchObject({ status: 'ok', value: { offline: false } });
+    expect(readCachedChapter(bookId, 0, store)?.title).toBe('Heap binari');
+    expect(await getChapter(bookId, 0, offline, store)).toMatchObject({
+      status: 'ok',
+      value: { offline: true, chapter: { position: 0 } },
+    });
+    // Un errore del server non è assenza di rete: niente copia.
+    expect(await getChapter(bookId, 0, () => json({}, 404), store)).toMatchObject({
+      status: 'failed',
+    });
+
+    await getBook(bookId, () => json({ book: detail }), store);
+    expect(await getBook(bookId, offline, store)).toMatchObject({
+      status: 'ok',
+      value: { id: bookId },
+    });
   });
 });

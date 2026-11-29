@@ -4,13 +4,15 @@ import type { BookSummary, LibraryFilter } from '@epicfeed/library';
 import { filterBooks } from '@epicfeed/library';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useLocalValue } from '../feed/local-state';
 import { Icon } from '../feed/icons';
 import { BookCover } from './book-cover';
 import type { LibraryResult } from './library-client';
 import { coverUrl, listBooks } from './library-client';
 import { PROCESS_PROMPT, booksWaiting, fileDetail, progressCaption } from './library-view';
 import { NewBookSheet } from './new-book-sheet';
+import { lastRead, readPercent, readingPositions } from './reading-state';
 
 const FILTERS: readonly { value: LibraryFilter; label: string }[] = [
   { value: 'all', label: 'Tutti' },
@@ -40,6 +42,7 @@ export function LibraryApp() {
   const [state, setState] = useState<State>({ kind: 'loading' });
   const [filter, setFilter] = useState<LibraryFilter>('all');
   const [adding, setAdding] = useState(false);
+  const positions = useLocalValue(readingPositions);
 
   const load = useCallback(async () => {
     setState(toState(await listBooks()));
@@ -57,6 +60,20 @@ export function LibraryApp() {
 
   const books = state.kind === 'ready' ? filterBooks(state.books, filter) : [];
   const waiting = state.kind === 'ready' ? booksWaiting(state.books) : 0;
+  const continueWith = useMemo(() => {
+    if (state.kind !== 'ready') return null;
+    const last = lastRead(positions, new Set(state.books.map((book) => book.id)));
+    const book = last ? state.books.find((item) => item.id === last.bookId) : undefined;
+    return last && book ? { book, position: last.position } : null;
+  }, [state, positions]);
+
+  /** Riga sotto la copertina: quanto si è letto, oppure l'elaborazione. */
+  const caption = (book: BookSummary) => {
+    const percent = readPercent(positions[book.id], book.progress.total);
+    return percent > 0 && book.progress.ready === book.progress.total
+      ? `${String(percent)}% letto`
+      : progressCaption(book.progress);
+  };
 
   return (
     <>
@@ -91,6 +108,22 @@ export function LibraryApp() {
           </button>
         ))}
       </div>
+
+      {continueWith ? (
+        <Link href={`/library/${continueWith.book.id}/read`} className="ef-lib-continue glass">
+          <BookCover
+            title={continueWith.book.title}
+            format={continueWith.book.format}
+            src={coverUrl(continueWith.book)}
+            size="mini"
+          />
+          <span>
+            <small>Continua · {continueWith.book.mode === 'study' ? 'Studio' : 'Lettura'}</small>
+            <strong>{continueWith.book.title}</strong>
+          </span>
+          <em>cap. {continueWith.position.chapter + 1}</em>
+        </Link>
+      ) : null}
 
       {waiting > 0 ? (
         <div className="ef-lib-banner glass">
@@ -151,7 +184,7 @@ export function LibraryApp() {
                   badge={book.mode === 'study' ? 'studio' : 'lettura'}
                 />
                 <span className="ef-lib-name">{book.title}</span>
-                <span className="ef-lib-meta">{progressCaption(book.progress)}</span>
+                <span className="ef-lib-meta">{caption(book)}</span>
               </Link>
             </li>
           ))}

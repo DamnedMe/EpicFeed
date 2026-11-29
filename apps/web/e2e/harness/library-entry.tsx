@@ -4,7 +4,8 @@
  * libri creati dal foglio *Nuovo libro* restano dopo un ricaricamento.
  */
 import { mount } from './mount';
-import { BookPage, LibraryPage } from './pages';
+import { fixtureBook, fixtureChapter } from '@/features/library/testing/chapter-fixture';
+import { BookPage, LibraryPage, ReaderPage } from './pages';
 
 interface FakeBook {
   id: string;
@@ -121,6 +122,11 @@ const detail = (book: FakeBook) => ({ ...summary(book), chapters: book.chapters 
 const id = (n: number, prefix = '8') =>
   `${prefix}0000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
 
+// `?seed=1`: un libro da studiare con due capitoli pronti, per il lettore.
+if (new URLSearchParams(window.location.search).has('seed') && read().length === 0) {
+  write([JSON.parse(JSON.stringify(fixtureBook)) as FakeBook]);
+}
+
 window.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
   const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
   const method = init?.method ?? 'GET';
@@ -151,6 +157,21 @@ window.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
     };
     write([...books, book]);
     return Response.json({ bookId: book.id }, { status: 201 });
+  }
+  const chapterMatch = /^\/api\/books\/([\w-]+)\/chapters\/(\d+)$/.exec(url);
+  if (chapterMatch) {
+    const owner = books.find((item) => item.id === chapterMatch[1]);
+    const position = Number(chapterMatch[2]);
+    const chapter = owner?.chapters.find((item) => item.position === position);
+    if (!owner || chapter?.status !== 'ready') {
+      return Response.json(
+        { error: { code: 'NOT_FOUND', message: 'Capitolo non pronto.' } },
+        { status: 404 },
+      );
+    }
+    return Response.json({
+      chapter: { ...fixtureChapter(position, owner.mode), bookId: owner.id },
+    });
   }
   const match = /^\/api\/books\/([\w-]+)(\/cover)?/.exec(url);
   const book = match ? books.find((item) => item.id === match[1]) : undefined;
@@ -186,6 +207,18 @@ window.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
   return Response.json({ book: detail(book) });
 };
 
-// Il banco serve book.html per /library/<id>: l'id è nell'indirizzo.
-const bookId = /^\/library\/([\w-]+)/.exec(window.location.pathname)?.[1];
-mount(bookId ? <BookPage bookId={bookId} /> : <LibraryPage />);
+// Il banco serve book.html per /library/<id> e /library/<id>/read: l'id è nell'indirizzo.
+const route = /^\/library\/([\w-]+)(\/read)?/.exec(window.location.pathname);
+const requested = new URLSearchParams(window.location.search).get('c');
+mount(
+  route?.[1] && route[2] ? (
+    <ReaderPage
+      bookId={route[1]}
+      requestedChapter={requested === null ? null : Number(requested)}
+    />
+  ) : route?.[1] ? (
+    <BookPage bookId={route[1]} />
+  ) : (
+    <LibraryPage />
+  ),
+);

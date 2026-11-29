@@ -22,7 +22,7 @@ export function BookCover({
   detail?: string;
   /** Etichetta in alto a destra, es. «studio». */
   badge?: string;
-  size?: 'grid' | 'small';
+  size?: 'grid' | 'small' | 'mini' | 'tiny';
 }) {
   const colors = typographicCover(title);
   return (

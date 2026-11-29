@@ -4,6 +4,7 @@ import type {
   DayStreak,
   ProgressSnapshot,
   ProgressStore,
+  ReadingMarks,
   SyncableProgressStore,
 } from '@epicfeed/review';
 import {
@@ -16,6 +17,7 @@ import {
   streakFromDays,
 } from '@epicfeed/review';
 import * as z from 'zod';
+import { readingPositions, readingPositionsSchema } from '../library/reading-state';
 
 /**
  * Progressi del ripasso in IndexedDB (M4, ADR 0017): stati FSRS dei concetti,
@@ -124,11 +126,26 @@ export function openProgressDb(factory: IDBFactory = indexedDB): Promise<IDBData
 }
 
 /** Progressi in IndexedDB. */
+/**
+ * Punti di lettura dei libri, che stanno in `localStorage` (M7) ma viaggiano
+ * nella stessa copia cifrata dei progressi.
+ */
+export interface ReadingMarksPort {
+  load(): ReadingMarks;
+  save(marks: ReadingMarks): void;
+}
+
+const NO_READING: ReadingMarksPort = { load: () => ({}), save: () => undefined };
+
 export class IndexedDbProgressStore implements ProgressStore, SyncableProgressStore {
   /**
    * @param db - Database aperto con {@link openProgressDb}.
+   * @param reading - Punti di lettura dei libri da sincronizzare con i progressi.
    */
-  constructor(private readonly db: IDBDatabase) {}
+  constructor(
+    private readonly db: IDBDatabase,
+    private readonly reading: ReadingMarksPort = NO_READING,
+  ) {}
 
   /** @inheritdoc */
   async loadReviews(): Promise<ConceptReviewState[]> {
@@ -188,7 +205,7 @@ export class IndexedDbProgressStore implements ProgressStore, SyncableProgressSt
     const answers = done(transaction.objectStore(ANSWERS).getAll());
     const days = done(transaction.objectStore(META).get(DAYS_KEY));
     const streak = done(transaction.objectStore(META).get(STREAK_KEY));
-    return toSnapshot(await answers, await days, await streak);
+    return { ...toSnapshot(await answers, await days, await streak), reading: this.reading.load() };
   }
 
   /** @inheritdoc */
@@ -203,7 +220,10 @@ export class IndexedDbProgressStore implements ProgressStore, SyncableProgressSt
     const days = meta.get(DAYS_KEY);
     const streak = meta.get(STREAK_KEY);
     streak.onsuccess = () => {
-      const local = toSnapshot(answers.result, days.result, streak.result);
+      const local = {
+        ...toSnapshot(answers.result, days.result, streak.result),
+        reading: this.reading.load(),
+      };
       merged = mergeSnapshots(local, remote);
       const reviews = transaction.objectStore(REVIEWS);
       reviews.clear();
@@ -215,6 +235,7 @@ export class IndexedDbProgressStore implements ProgressStore, SyncableProgressSt
     };
     return committed(transaction).then(() => {
       if (!merged) throw new Error('Unione dei progressi non riuscita');
+      this.reading.save(merged.reading ?? {});
       return merged;
     });
   }
@@ -252,6 +273,14 @@ function toSnapshot(answers: unknown, days: unknown, streak: unknown): ProgressS
   };
 }
 
+/** Punti di lettura del lettore dei libri (`ef:book-positions`). */
+const readingMarksPort: ReadingMarksPort = {
+  load: () => readingPositions.get(),
+  save: (marks) => {
+    readingPositions.set(readingPositionsSchema.catch({}).parse(marks));
+  },
+};
+
 let shared: Promise<IndexedDbProgressStore | null> | null = null;
 const listeners = new Set<() => void>();
 
@@ -265,7 +294,7 @@ export function progressStore(): Promise<IndexedDbProgressStore | null> {
   shared ??= (async () => {
     try {
       if (typeof indexedDB === 'undefined') return null;
-      return new IndexedDbProgressStore(await openProgressDb());
+      return new IndexedDbProgressStore(await openProgressDb(), readingMarksPort);
     } catch {
       return null;
     }

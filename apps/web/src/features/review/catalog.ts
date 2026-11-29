@@ -15,6 +15,8 @@ type Bilingual = { readonly it: string; readonly en: string };
 
 /** Concetto con i testi per la battuta di richiamo. */
 export interface CatalogConcept extends ReviewConcept {
+  /** Materia del ripasso del concetto: la materia Epicode, oppure `book:{id}` per un libro. */
+  readonly subjectId: string;
   readonly name: Bilingual;
   readonly description: Bilingual;
   readonly chapterTitle: string;
@@ -55,6 +57,7 @@ export function buildReviewCatalog(feed: SubjectFeed): ReviewCatalog {
         if (concepts.has(id)) continue;
         concepts.set(id, {
           id,
+          subjectId: feed.subjectId,
           key: concept.key,
           chapterIndex,
           chapterTitle: chapter.title,

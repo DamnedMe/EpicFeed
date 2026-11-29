@@ -748,4 +748,125 @@ test.describe('Libri', () => {
     await page.getByRole('button', { name: 'Elimina', exact: true }).click();
     await expect(page).toHaveURL(`${ORIGIN}/library`);
   });
+
+  test('lettore: idea, scheda, domanda, passaggi con Pagina e Salva, capitolo dopo', async ({
+    page,
+  }) => {
+    const book = `${ORIGIN}/library/80000000-0000-4000-8000-0000000000aa`;
+    await page.goto(`${book}/read?seed=1`);
+    const slide = page.locator('.ef-slide:not([inert])');
+    await expect(slide.getByRole('heading', { name: 'Heap binari' })).toBeVisible();
+    await expect(page.getByText('cap. 1 · p. 1')).toBeVisible();
+    await page.keyboard.press('j');
+    await expect(slide.getByText('dalla lettura')).toBeVisible();
+    await page.keyboard.press('j');
+    await expect(slide.getByText('Is a heap always complete?')).toBeVisible();
+    await page.keyboard.press('j');
+    await expect(slide.getByText('Passaggio 1 di 2')).toBeVisible();
+    await expect(page.getByText('cap. 1 · p. 3')).toBeVisible();
+    await expect(slide.getByText('«Un heap binario è un albero quasi completo.»')).toBeVisible();
+
+    await slide.getByRole('button', { name: 'Pagina' }).click();
+    const sheet = page.getByRole('dialog', { name: 'Pagina' });
+    await expect(sheet.getByText('Heap binari · p. 3')).toBeVisible();
+    await expect(sheet.locator('mark')).toHaveText('Un heap binario è un albero quasi completo.');
+    await page.keyboard.press('Escape');
+    await slide.getByRole('button', { name: 'Salva' }).click();
+    await expect(slide.getByRole('button', { name: 'Salvato' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+
+    // Il pulsante premuto ha il fuoco: la tastiera del lettore lo lascia stare.
+    await page.evaluate(() => {
+      (document.activeElement as HTMLElement | null)?.blur();
+    });
+    await page.keyboard.press('j');
+    await expect(slide.getByText('Passaggio 2 di 2')).toBeVisible();
+    await page.keyboard.press('j');
+    await expect(slide.getByText('Prossimo: Heapsort')).toBeVisible();
+    await slide.getByRole('button', { name: 'Capitolo successivo' }).click();
+    await expect(slide.getByRole('heading', { name: 'Heapsort' })).toBeVisible();
+    await expect(page.getByText('cap. 2 · p. 15')).toBeVisible();
+
+    await page.goto(book);
+    await expect(page.getByRole('link', { name: /Riprendi · cap\. 2/ })).toBeVisible();
+    await expect(page.getByText('letto · p. 1')).toBeVisible();
+    await expect(page.getByText('«Un heap binario è un albero quasi completo.»')).toBeVisible();
+    await page.goto(`${ORIGIN}/library`);
+    await expect(page.getByText('Continua · Studio')).toBeVisible();
+  });
+
+  test('lettore di un libro in lettura: Studia lo rimette in coda', async ({ page }) => {
+    const book = `${ORIGIN}/library/80000000-0000-4000-8000-0000000000aa`;
+    await page.goto(`${book}/read?seed=1`);
+    await expect(page.getByText('Capitolo 1')).toBeVisible();
+    // Il libro passa a sola lettura dalla scheda, come farebbe lo studente.
+    await page.evaluate(() => {
+      const books = JSON.parse(sessionStorage.getItem('fake-books') ?? '[]') as {
+        mode: string;
+      }[];
+      sessionStorage.setItem(
+        'fake-books',
+        JSON.stringify(books.map((item) => ({ ...item, mode: 'read' }))),
+      );
+    });
+    await page.goto(`${book}/read?c=1`);
+    const slide = page.locator('.ef-slide:not([inert])');
+    await expect(slide.getByRole('heading', { name: 'Heapsort' })).toBeVisible();
+    await expect(page.getByText('lettura', { exact: true })).toBeVisible();
+    await page.keyboard.press('j');
+    await expect(slide.getByText('Passaggio 1 di 2')).toBeVisible();
+    await slide.getByRole('button', { name: 'Studia' }).click();
+    await page.getByRole('button', { name: 'Studia il libro' }).click();
+    await expect(page).toHaveURL(book);
+  });
+
+  test('una domanda sbagliata in un libro entra nel Ripasso con il filtro Libri', async ({
+    page,
+  }) => {
+    await page.goto(`${ORIGIN}/library/80000000-0000-4000-8000-0000000000aa/read?seed=1`);
+    const slide = page.locator('.ef-slide:not([inert])');
+    await expect(slide.getByRole('heading', { name: 'Heap binari' })).toBeVisible();
+    await page.keyboard.press('j');
+    await expect(slide.getByText('dalla lettura')).toBeVisible();
+    await page.keyboard.press('j');
+    await slide.getByRole('button', { name: 'True →' }).click();
+    await expect(slide.getByRole('status')).toContainText('Almost');
+    await expect
+      .poll(() =>
+        page.evaluate(
+          () =>
+            new Promise<number>((resolve) => {
+              const request = indexedDB.open('epicfeed-progress');
+              request.onsuccess = () => {
+                const db = request.result;
+                const count = db.transaction('answers').objectStore('answers').count();
+                count.onsuccess = () => {
+                  db.close();
+                  resolve(count.result);
+                };
+              };
+              request.onerror = () => {
+                resolve(0);
+              };
+            }),
+        ),
+      )
+      .toBe(1);
+
+    await page.goto(`${ORIGIN}/review`);
+    // Le lezioni Epicode non vedono il concetto del libro.
+    await expect(page.getByText('Rispondi alle domande del feed')).toBeVisible();
+    await page.getByRole('button', { name: 'Libri', exact: true }).click();
+    await expect(page.getByRole('heading', { name: 'Per libro' })).toBeVisible();
+    await expect(page.locator('.ef-rv-list')).toContainText('Heap binario');
+    await expect(page.locator('.ef-rv-modules')).toContainText('Heaps and Priority Queues');
+    await page.getByRole('button', { name: 'Ripassa in anticipo' }).click();
+    await expect(page.getByRole('heading', { name: 'Heap binario' })).toBeVisible();
+    await page.locator('.ef-stage').click({ position: { x: 10, y: 10 } });
+    await page.getByRole('button', { name: 'False' }).click();
+    await page.getByRole('button', { name: 'Next' }).click();
+    await expect(page.getByText('Ripasso completato')).toBeVisible();
+  });
 });

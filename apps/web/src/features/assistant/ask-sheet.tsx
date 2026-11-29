@@ -1,7 +1,8 @@
 'use client';
 
-import type { AssistantLanguage, ChatMessage, QuickAsk } from '@epicfeed/assistant';
+import type { AssistantLanguage, ChatMessage, QuickAsk, StudyContext } from '@epicfeed/assistant';
 import { PROVIDERS, QUICK_ASK_LABELS, cleanQuestion, quickAskText } from '@epicfeed/assistant';
+import type { ReactNode } from 'react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { FeedEntry, SubjectFeed } from '../feed/model';
 import { Sheet } from '../feed/sheets';
@@ -30,8 +31,49 @@ export function AskSheet({
   language: AssistantLanguage;
   onClose: () => void;
 }) {
-  const assistant = useAssistant();
   const context = useMemo(() => entryContext(feed, entry), [feed, entry]);
+  const title = entry.type === 'card' ? entry.card.title[language] : entry.lessonTitle;
+  return (
+    <AskConversationSheet
+      context={context}
+      subtitle={`${entry.lessonTitle} · ${title}`}
+      language={language}
+      withoutKey={<QueueForm subjectId={feed.subjectId} entry={entry} language={language} />}
+      intro="Fai una domanda su questa scheda: la risposta parte dalla scheda e dai concetti della lezione."
+      source="con la scheda della lezione"
+      onClose={onClose}
+    />
+  );
+}
+
+/**
+ * Foglio della conversazione con l'assistente su un contesto qualsiasi (una
+ * scheda del feed, un passaggio o una scheda di un libro).
+ *
+ * @param props.context - Contesto inviato al fornitore con la domanda.
+ * @param props.subtitle - Riga sotto il titolo del foglio.
+ * @param props.withoutKey - Cosa mostrare se lo studente non ha una chiave.
+ * @param props.intro - Invito prima della prima domanda.
+ * @param props.source - Da dove parte la risposta, nella nota in fondo.
+ */
+export function AskConversationSheet({
+  context,
+  subtitle,
+  language,
+  withoutKey,
+  intro,
+  source,
+  onClose,
+}: {
+  context: StudyContext;
+  subtitle: string;
+  language: AssistantLanguage;
+  withoutKey: ReactNode;
+  intro: string;
+  source: string;
+  onClose: () => void;
+}) {
+  const assistant = useAssistant();
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [draft, setDraft] = useState('');
   const [pending, setPending] = useState(false);
@@ -43,7 +85,6 @@ export function AskSheet({
   }, [messages, pending]);
 
   const settings = assistant.settings;
-  const title = entry.type === 'card' ? entry.card.title[language] : entry.lessonTitle;
 
   const ask = async (text: string) => {
     const question = cleanQuestion(text);
@@ -82,18 +123,13 @@ export function AskSheet({
   };
 
   return (
-    <Sheet title="Chiedi a Claude" subtitle={`${entry.lessonTitle} · ${title}`} onClose={onClose}>
+    <Sheet title="Chiedi a Claude" subtitle={subtitle} onClose={onClose}>
       {settings === undefined ? null : settings === null ? (
-        <QueueForm subjectId={feed.subjectId} entry={entry} language={language} />
+        withoutKey
       ) : (
         <div className="ef-ask">
           <div className="ef-ask-log" aria-live="polite">
-            {messages.length === 0 ? (
-              <p className="ef-ask-note">
-                Fai una domanda su questa scheda: la risposta parte dalla scheda e dai concetti
-                della lezione.
-              </p>
-            ) : null}
+            {messages.length === 0 ? <p className="ef-ask-note">{intro}</p> : null}
             {messages.map((message, i) =>
               message.role === 'user' ? (
                 <p key={i} className="ef-ask-me">
@@ -164,7 +200,7 @@ export function AskSheet({
             </button>
           </form>
           <p className="ef-ask-note">
-            {PROVIDERS[settings.provider].label} · {settings.model} · con la scheda della lezione
+            {PROVIDERS[settings.provider].label} · {settings.model} · {source}
           </p>
         </div>
       )}

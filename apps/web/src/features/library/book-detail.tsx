@@ -9,6 +9,8 @@ import { drawCoverJpeg } from './book-inspector';
 import type { LibraryResult } from './library-client';
 import { coverUrl, deleteBook, getBook, updateBook, uploadCover } from './library-client';
 import { PROCESS_PROMPT, fileDetail, progressCaption } from './library-view';
+import { useLocalValue } from '../feed/local-state';
+import { readPercent, readingPositions, savedBookItems } from './reading-state';
 
 const STATUS_LABEL = { ready: 'pronto', pending: 'da elaborare', error: 'non riuscito' } as const;
 
@@ -37,6 +39,8 @@ export function BookDetailView({ bookId }: { bookId: string }) {
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
+  const positions = useLocalValue(readingPositions);
+  const savedItems = useLocalValue(savedBookItems);
 
   const load = useCallback(async () => {
     setState(toState(await getBook(bookId)));
@@ -108,10 +112,20 @@ export function BookDetailView({ bookId }: { bookId: string }) {
   };
 
   const remove = async () => {
-    if (await run(() => deleteBook(book.id))) router.replace('/library');
+    if (!(await run(() => deleteBook(book.id)))) return;
+    // Sul dispositivo restano solo i dati degli altri libri.
+    readingPositions.set((previous) =>
+      Object.fromEntries(Object.entries(previous).filter(([id]) => id !== book.id)),
+    );
+    savedBookItems.set((list) => list.filter((item) => item.bookId !== book.id));
+    router.replace('/library');
   };
 
   const waiting = book.progress.ready < book.progress.total;
+  const position = positions[book.id];
+  const percent = readPercent(position, book.progress.total);
+  const saved = savedItems.filter((item) => item.bookId === book.id);
+  const readHref = `/library/${book.id}/read`;
 
   return (
     <>
@@ -160,22 +174,25 @@ export function BookDetailView({ bookId }: { bookId: string }) {
         </p>
       ) : null}
 
+      {book.progress.ready > 0 ? (
+        <Link href={readHref} className="ef-cta ef-lib-read">
+          {position
+            ? `Riprendi · cap. ${String(position.chapter + 1)}`
+            : book.mode === 'study'
+              ? 'Studia'
+              : 'Leggi'}
+          {percent > 0 ? <small>{percent}% letto</small> : null}
+        </Link>
+      ) : null}
+
       {waiting ? (
         <div className="ef-lib-banner glass">
           <strong>
             {book.progress.ready} di {book.progress.total} capitoli pronti
           </strong>
-          <span>
-            Il feed lo crea Claude Desktop sul PC: scrivi «{PROCESS_PROMPT}». La lettura arriva con
-            il prossimo aggiornamento.
-          </span>
+          <span>Il resto lo crea Claude Desktop sul PC: scrivi «{PROCESS_PROMPT}».</span>
         </div>
-      ) : (
-        <div className="ef-lib-banner glass">
-          <strong>Feed pronto</strong>
-          <span>La lettura del libro arriva con il prossimo aggiornamento di EpicFeed.</span>
-        </div>
-      )}
+      ) : null}
 
       <section className="ef-section">
         <h2>Modalità</h2>
@@ -238,17 +255,52 @@ export function BookDetailView({ bookId }: { bookId: string }) {
       <section className="ef-section">
         <h2>Capitoli</h2>
         <ol className="ef-panel ef-lib-status">
-          {book.chapters.map((chapter) => (
-            <li key={chapter.id} className={chapter.included ? '' : 'off'}>
-              <span>{chapter.title}</span>
-              <small data-status={chapter.included ? chapter.status : 'excluded'}>
-                {chapter.included ? STATUS_LABEL[chapter.status] : 'escluso'}
-                {chapter.pageStart === undefined ? '' : ` · p. ${String(chapter.pageStart)}`}
-              </small>
-            </li>
-          ))}
+          {book.chapters.map((chapter) => {
+            const ready = chapter.included && chapter.status === 'ready';
+            const label = (
+              <>
+                <span>{chapter.title}</span>
+                <small data-status={chapter.included ? chapter.status : 'excluded'}>
+                  {position?.done.includes(chapter.position)
+                    ? 'letto'
+                    : chapter.included
+                      ? STATUS_LABEL[chapter.status]
+                      : 'escluso'}
+                  {chapter.pageStart === undefined ? '' : ` · p. ${String(chapter.pageStart)}`}
+                </small>
+              </>
+            );
+            return (
+              <li key={chapter.id} className={chapter.included ? '' : 'off'}>
+                {ready ? (
+                  <Link href={`${readHref}?c=${String(chapter.position)}`}>{label}</Link>
+                ) : (
+                  label
+                )}
+              </li>
+            );
+          })}
         </ol>
       </section>
+
+      {saved.length > 0 ? (
+        <section className="ef-section">
+          <h2>Salvati</h2>
+          <ul className="ef-panel ef-lib-status ef-lib-saved">
+            {saved.map((item) => (
+              <li key={item.key}>
+                <Link href={`${readHref}?c=${String(item.chapter)}`}>
+                  <span>«{item.text}»</span>
+                  <small>
+                    cap. {item.chapter + 1}
+                    {item.page === null ? '' : ` · p. ${String(item.page)}`}
+                  </small>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
 
       <section className="ef-section">
         <h2>Libro</h2>

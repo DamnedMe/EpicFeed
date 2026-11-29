@@ -70,4 +70,17 @@ export const progressSnapshotSchema = z.object({
   answers: z.array(answerRecordSchema),
   reviewDays: z.array(z.string().regex(/^\d{4}-\d{2}-\d{2}$/)),
   bestStreak: z.number().int().min(0),
+  /** Punti di lettura dei libri (M7); assente nelle copie di prima. */
+  reading: z
+    .record(
+      z.string().max(64),
+      z.object({
+        chapter: z.number().int().min(0).max(199),
+        key: z.string().max(300),
+        done: z.array(z.number().int().min(0).max(199)).max(200),
+        updatedAt: z.iso.datetime(),
+      }),
+    )
+    .refine((marks) => Object.keys(marks).length <= 300, 'Troppi libri')
+    .optional(),
 });

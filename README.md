@@ -27,9 +27,9 @@
 </picture>
 
 > [!TIP]
-> 🏁 Ultimo traguardo: **M6 Assistente di studio** chiusa il 28/11: in Claude Desktop cerca lezione, concetti deboli, quiz al volo interattivo che conta nel ripasso, segnala errore e risposte alle domande in coda; nell'app *Chiedi a Claude* con una chiave API propria (Gemini, Claude, OpenAI) o, senza, in coda per Claude Desktop con *Io › Le mie domande*.
+> 🏁 Ultimo traguardo: **M7 Libri** chiusa il 29/11: libreria personale di PDF ed EPUB (il file resta sul dispositivo), feed creato da Claude Desktop un capitolo alla volta, sempre in italiano e in inglese; lettore con idea, schede, domande e passaggi (*Pagina*, *Salva*, *Chiedi*, *Studia*); Ripasso con il filtro Epicode/Libri e punto di lettura sincronizzato cifrato.
 >
-> 🛠️ Ora: **M7 Libri**: scelte fatte ([ADR 0022](docs/decisions/0022-books-m7.md)); pronti dominio, tabelle private e API dei libri e gli strumenti per Claude Desktop (importa un PDF o EPUB dal PC ed elabora i capitoli). pronta nell'app la libreria con il foglio *Nuovo libro* (il file resta sul dispositivo) e le copertine. Prossimo: il lettore e lo studio dei libri.
+> 🛠️ Ora: **M8 Rifinitura**: accedi con Google, audit di sicurezza, termini d'uso, prova con un altro studente.
 
 <!-- stato:fine -->
 
