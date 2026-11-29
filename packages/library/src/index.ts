@@ -1,0 +1,6 @@
+/**
+ * Porta pubblica di `@epicfeed/library`: libri personali in PDF o EPUB
+ * trasformati in feed da Claude Desktop (M7, ADR 0005).
+ */
+export * from './domain/book.js';
+export * from './domain/cover.js';
