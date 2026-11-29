@@ -23,6 +23,8 @@ export function booksDeps(): BooksHandlerDeps {
     deleteBook: (userId, bookId) => services.deleteBook.execute(userId, bookId),
     getChapterFeed: (userId, bookId, position) =>
       services.getChapterFeed.execute(userId, bookId, position),
+    saveCover: (userId, bookId, data) => services.saveBookCover.execute(userId, bookId, data),
+    getCover: (userId, bookId) => services.getBookCover.execute(userId, bookId),
     logError: (error) => {
       console.error('Libri non disponibili', error instanceof Error ? error.message : typeof error);
     },

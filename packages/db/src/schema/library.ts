@@ -7,6 +7,7 @@ import { sql } from 'drizzle-orm';
 import {
   boolean,
   check,
+  customType,
   index,
   integer,
   jsonb,
@@ -121,6 +122,39 @@ export const bookChapters = pgTable(
     check('book_chapters_error_check', sql`error is null or char_length(error) <= 1000`),
     index('book_chapters_user_idx').on(t.userId, t.status),
     pgPolicy('book_chapters_select_own', {
+      for: 'select',
+      to: authenticatedRole,
+      using: sql`${t.userId} = ${authUid}`,
+    }),
+  ],
+).enableRLS();
+
+/** Colonna `bytea`: byte grezzi, letti come `Uint8Array`. */
+const bytea = customType<{ data: Uint8Array; driverData: Uint8Array }>({
+  dataType: () => 'bytea',
+});
+
+/**
+ * Copertina di un libro (JPEG, al massimo 300 KB): presa dalla prima pagina o
+ * dall'EPUB, oppure scelta dallo studente. Sta in una tabella a sé per non
+ * appesantire l'elenco dei libri; la servono le API, solo al proprietario.
+ */
+export const bookCovers = pgTable(
+  'book_covers',
+  {
+    bookId: uuid('book_id')
+      .primaryKey()
+      .references(() => books.id, { onDelete: 'cascade' }),
+    /** Copia del proprietario del libro: la policy non deve leggere `books`. */
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => authUsers.id, { onDelete: 'cascade' }),
+    data: bytea('data').notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    check('book_covers_data_check', sql`octet_length(data) between 1 and 307200`),
+    pgPolicy('book_covers_select_own', {
       for: 'select',
       to: authenticatedRole,
       using: sql`${t.userId} = ${authUid}`,

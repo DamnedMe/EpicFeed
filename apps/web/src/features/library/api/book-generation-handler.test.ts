@@ -8,6 +8,7 @@ import {
   handleCreateBookFromDesktop,
   handleGetBookForDesktop,
   handleListBooksToProcess,
+  handlePutCoverFromDesktop,
   handleReportChapterError,
   handleSaveChapterFeed,
 } from './book-generation-handler';
@@ -25,6 +26,7 @@ function deps(overrides: Partial<BookGenerationDeps> = {}): BookGenerationDeps {
     getBook: () => Promise.resolve({ id: bookId } as BookDetail),
     saveChapterFeed: () => Promise.resolve(progress),
     reportChapterError: () => Promise.resolve(),
+    saveCover: () => Promise.resolve(),
     ...overrides,
   };
 }
@@ -161,5 +163,48 @@ describe('libri da Claude Desktop', () => {
       deps({ reportChapterError: () => Promise.reject(new DomainError('NOT_FOUND', 'no')) }),
     );
     expect(missing.status).toBe(404);
+  });
+});
+
+describe('copertina da Claude Desktop', () => {
+  it('salva il JPEG con il token e rifiuta il resto', async () => {
+    const jpeg = new Uint8Array([0xff, 0xd8, 0xff, 0xe0]);
+    const saveCover = vi.fn(() => Promise.resolve());
+    const upload = (
+      body: Uint8Array<ArrayBuffer>,
+      type = 'image/jpeg',
+      id = bookId,
+      d = deps({ saveCover }),
+    ) =>
+      handlePutCoverFromDesktop(
+        request(`/api/generation/books/${id}/cover`, {
+          method: 'PUT',
+          headers: { 'content-type': type },
+          body,
+        }),
+        id,
+        d,
+      );
+    expect((await upload(jpeg)).status).toBe(200);
+    expect(saveCover).toHaveBeenCalledWith(user, bookId, jpeg);
+    expect((await upload(jpeg, 'image/png')).status).toBe(400);
+    expect((await upload(jpeg, 'image/jpeg', 'x')).status).toBe(404);
+    const missing = await upload(
+      jpeg,
+      'image/jpeg',
+      bookId,
+      deps({ saveCover: () => Promise.reject(new DomainError('NOT_FOUND', 'x')) }),
+    );
+    expect(missing.status).toBe(404);
+    const unauthorized = await handlePutCoverFromDesktop(
+      request(
+        `/api/generation/books/${bookId}/cover`,
+        { method: 'PUT', body: jpeg },
+        'sfg_sbagliato',
+      ),
+      bookId,
+      deps(),
+    );
+    expect(unauthorized.status).toBe(401);
   });
 });

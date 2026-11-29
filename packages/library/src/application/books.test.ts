@@ -2,9 +2,11 @@ import type { UserId } from '@epicfeed/shared';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { StoredChapter } from '../domain/book.js';
 import { BOOK_LIMITS } from '../domain/book.js';
+import { COVER_MAX_BYTES } from '../domain/cover.js';
 import { readFeed, studyFeed } from '../testing.js';
 import type {
   BookChanges,
+  BookCover,
   BookRepository,
   NewBook,
   StoredBook,
@@ -15,10 +17,12 @@ import {
   CreateBook,
   DeleteBook,
   GetBook,
+  GetBookCover,
   GetChapterFeed,
   ListBooks,
   ListBooksToProcess,
   ReportChapterError,
+  SaveBookCover,
   SaveChapterFeed,
   UpdateBook,
 } from './books.js';
@@ -31,6 +35,7 @@ interface Row {
   book: StoredBook;
   chapters: StoredChapter[];
   feeds: Map<number, StoredChapterFeed>;
+  cover?: BookCover;
 }
 
 /** Repository in memoria con le stesse garanzie di quello Drizzle. */
@@ -125,6 +130,19 @@ class MemoryBooks implements BookRepository {
     const index = this.rows.findIndex((row) => row.owner === userId && row.book.id === bookId);
     if (index >= 0) this.rows.splice(index, 1);
     return Promise.resolve(index >= 0);
+  }
+
+  saveCover(userId: UserId, bookId: string, data: Uint8Array, at: Date): Promise<boolean> {
+    const row = this.own(userId, bookId);
+    if (row) {
+      row.cover = { data, updatedAt: at.toISOString() };
+      row.book = { ...row.book, coverPath: `${userId}/${bookId}.jpg` };
+    }
+    return Promise.resolve(row !== undefined);
+  }
+
+  loadCover(userId: UserId, bookId: string): Promise<BookCover | null> {
+    return Promise.resolve(this.own(userId, bookId)?.cover ?? null);
   }
 
   loadChapterFeed(userId: UserId, bookId: string, position: number) {
@@ -230,6 +248,33 @@ describe('libreria e scheda del libro', () => {
     });
     await new DeleteBook(books).execute(anna, bookId);
     expect(books.rows).toEqual([]);
+  });
+});
+
+describe('copertina', () => {
+  it('salva solo un JPEG non troppo grande e lo rilegge', async () => {
+    const { bookId } = await new CreateBook(books).execute(anna, newBook());
+    const save = new SaveBookCover(books, clock);
+    const jpeg = new Uint8Array([0xff, 0xd8, 0xff, 0xe0]);
+    await expect(new GetBookCover(books).execute(anna, bookId)).rejects.toMatchObject({
+      code: 'NOT_FOUND',
+    });
+    await expect(
+      save.execute(anna, bookId, new Uint8Array([0x89, 0x50, 0x4e, 0x47])),
+    ).rejects.toMatchObject({
+      code: 'INVALID_CONTENT',
+    });
+    const big = new Uint8Array(COVER_MAX_BYTES + 1);
+    big.set(jpeg);
+    await expect(save.execute(anna, bookId, big)).rejects.toMatchObject({ code: 'LIMIT_REACHED' });
+    await expect(save.execute('bruno' as UserId, bookId, jpeg)).rejects.toMatchObject({
+      code: 'NOT_FOUND',
+    });
+    await save.execute(anna, bookId, jpeg);
+    expect(await new GetBookCover(books).execute(anna, bookId)).toEqual({
+      data: jpeg,
+      updatedAt: '2026-11-29T12:00:00.000Z',
+    });
   });
 });
 

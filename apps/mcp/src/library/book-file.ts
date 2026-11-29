@@ -6,12 +6,10 @@
 import { createHash } from 'node:crypto';
 import { readFile, stat } from 'node:fs/promises';
 import { basename, extname } from 'node:path';
-import type { BookFormat, ChapterDraft } from '@epicfeed/library';
-import { BOOK_LIMITS } from '@epicfeed/library';
-import type { EpubBook } from './epub.js';
+import type { BookFormat, ChapterDraft, EpubBook, PdfBookInfo } from '@epicfeed/library';
+import { BOOK_LIMITS, chaptersFromOutline, looksScanned } from '@epicfeed/library';
 import { openEpub } from './epub.js';
-import type { PdfBookInfo } from './pdf-book.js';
-import { MIN_CHARS_PER_PAGE, inspectPdf, readPdfRange, renderPdfCover } from './pdf-book.js';
+import { coverToJpeg, inspectPdf, readPdfRange, renderPdfCover } from './pdf-book.js';
 
 /** Testo massimo di un capitolo passato a Claude (circa 30.000 parole). */
 export const MAX_CHAPTER_CHARS = 180_000;
@@ -37,8 +35,8 @@ export interface BookFile {
   readonly chapters: readonly ChapterDraft[];
   /** Prima riga di ogni pagina di un PDF senza segnalibri, per proporre i capitoli. */
   readonly headings: PdfBookInfo['headings'];
-  /** Copertina (JPEG, PNG o WebP), se c'è. */
-  cover(): Promise<{ data: Buffer; type: 'jpg' | 'png' | 'webp' } | null>;
+  /** Copertina in JPEG largo al massimo 480 pixel, pronta da inviare, se c’è. */
+  cover(): Promise<Buffer | null>;
   /** Testo di un capitolo, tagliato a {@link MAX_CHAPTER_CHARS}. */
   readChapter(chapter: ChapterLocation): Promise<{ text: string; truncated: boolean }>;
   /** Un campione del testo, per indovinare la lingua. */
@@ -98,7 +96,7 @@ async function openPdfBook(file: Buffer, common: Common, fallbackTitle: string):
   // pdf.js rifiuta i Buffer di Node: serve un Uint8Array semplice.
   const data = new Uint8Array(file);
   const pdf = await inspectPdf(data);
-  if (pdf.textChars / pdf.pageCount < MIN_CHARS_PER_PAGE) {
+  if (looksScanned(pdf)) {
     throw new Error(
       'Questo PDF non contiene testo (sembra una scansione): serve il riconoscimento del testo (OCR), che EpicFeed non fa ancora.',
     );
@@ -111,39 +109,11 @@ async function openPdfBook(file: Buffer, common: Common, fallbackTitle: string):
     pageCount: pdf.pageCount,
     chapters: chaptersFromOutline(pdf.outline, pdf.pageCount),
     headings: pdf.outline.length > 0 ? [] : pdf.headings,
-    cover: async () => {
-      const jpg = await renderPdfCover(data);
-      return jpg ? { data: jpg, type: 'jpg' } : null;
-    },
+    cover: () => renderPdfCover(data),
     readChapter: async ({ pageStart, pageEnd }) =>
       cut(await readPdfRange(data, pageStart ?? 1, pageEnd ?? pageStart ?? 1)),
     sample: () => readPdfRange(data, 1, Math.min(pdf.pageCount, 12)),
   };
-}
-
-/**
- * Capitoli dai segnalibri: ognuno va dalla sua pagina alla pagina prima del
- * successivo (o alla stessa, se il successivo comincia a metà pagina); le
- * pagine prima del primo segnalibro restano fuori.
- *
- * @param outline - Segnalibri in ordine di pagina.
- * @param pageCount - Pagine del PDF.
- * @returns I capitoli, tutti inclusi.
- */
-export function chaptersFromOutline(
-  outline: readonly { title: string; page: number }[],
-  pageCount: number,
-): ChapterDraft[] {
-  return outline.slice(0, BOOK_LIMITS.chapters).map((entry, position) => {
-    const next = outline[position + 1]?.page;
-    return {
-      position,
-      title: entry.title,
-      pageStart: entry.page,
-      pageEnd: next === undefined ? pageCount : Math.max(entry.page, next - 1),
-      included: true,
-    };
-  });
 }
 
 /** EPUB: capitoli dall'indice, testo dai documenti dello spine. */
@@ -162,7 +132,7 @@ function openEpubBook(epub: EpubBook, common: Common, fallbackTitle: string): Bo
       included: true,
     })),
     headings: [],
-    cover: () => Promise.resolve(epub.cover),
+    cover: () => (epub.cover ? coverToJpeg(epub.cover.data) : Promise.resolve(null)),
     readChapter: ({ href }) => {
       const chapter = href === undefined ? undefined : byHref.get(href);
       if (!chapter)
@@ -184,34 +154,4 @@ function cut(text: string): { text: string; truncated: boolean } {
   return text.length > MAX_CHAPTER_CHARS
     ? { text: text.slice(0, MAX_CHAPTER_CHARS), truncated: true }
     : { text, truncated: false };
-}
-
-/** Parole frequenti per riconoscere la lingua di un testo. */
-const STOPWORDS: Record<string, readonly string[]> = {
-  it: ['il', 'della', 'che', 'per', 'una', 'sono', 'non', 'nel', 'con', 'gli', 'del', 'come'],
-  en: ['the', 'and', 'of', 'to', 'is', 'that', 'with', 'for', 'are', 'this', 'from', 'which'],
-  es: ['el', 'los', 'que', 'por', 'una', 'las', 'del', 'con', 'para', 'es', 'como', 'pero'],
-  fr: ['le', 'les', 'des', 'est', 'une', 'que', 'pour', 'dans', 'qui', 'pas', 'sur', 'avec'],
-  de: ['der', 'die', 'und', 'das', 'ist', 'nicht', 'mit', 'den', 'ein', 'zu', 'von', 'auch'],
-};
-
-/**
- * Indovina la lingua di un testo contando le parole più frequenti.
- *
- * @param text - Campione del libro.
- * @returns Il codice ISO 639-1; `en` se non si capisce.
- */
-export function guessLanguage(text: string): string {
-  const words = text.toLowerCase().match(/\p{L}+/gu) ?? [];
-  let best = 'en';
-  let bestScore = 0;
-  for (const [language, list] of Object.entries(STOPWORDS)) {
-    const set = new Set(list);
-    const score = words.filter((word) => set.has(word)).length;
-    if (score > bestScore) {
-      best = language;
-      bestScore = score;
-    }
-  }
-  return best;
 }

@@ -84,6 +84,7 @@ function readFeed(page = 3): ChapterFeedDraft {
 async function connect(apiOverrides: Partial<LibraryApi> = {}, found: string | null = null) {
   const api = {
     createBook: vi.fn(() => Promise.resolve({ bookId, created: true })),
+    uploadBookCover: vi.fn(() => Promise.resolve()),
     listBooksToProcess: vi.fn(() => Promise.resolve({ books: [] })),
     readBook: vi.fn(() => Promise.resolve(storedBook())),
     saveChapterFeed: vi.fn(() =>
@@ -136,6 +137,8 @@ describe('importa_libro', () => {
       }),
     );
     expect(locator.remember).toHaveBeenCalledWith(bookId, path);
+    expect(result.text).toContain('Copertina presa dal libro.');
+    expect(api.uploadBookCover).toHaveBeenCalledWith(bookId, expect.any(Buffer));
   });
 
   it('per un PDF senza segnalibri chiede i capitoli e poi li usa', async () => {
@@ -160,6 +163,7 @@ describe('importa_libro', () => {
       ],
     });
     expect(result.text).toContain('era già in EpicFeed');
+    expect(api.uploadBookCover).not.toHaveBeenCalled();
     expect(api.createBook).toHaveBeenCalledWith(
       expect.objectContaining({
         clipLength: 'long',
@@ -173,12 +177,15 @@ describe('importa_libro', () => {
   });
 
   it('crea un libro EPUB e spiega i file che non può leggere', async () => {
-    const { api, call } = await connect();
+    const { api, call } = await connect({
+      uploadBookCover: vi.fn(() => Promise.reject(new Error('rete'))),
+    });
     const ok = await call('importa_libro', {
       percorso: fixture('book-epub3.epub'),
       modalita: 'read',
     });
     expect(ok.text).toContain('da leggere (EPUB, lingua it)');
+    expect(ok.text).not.toContain('Copertina');
     expect(api.createBook).toHaveBeenCalledWith(
       expect.objectContaining({ format: 'epub', language: 'it' }),
     );

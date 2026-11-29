@@ -12,10 +12,12 @@ import {
   CreateBook,
   DeleteBook,
   GetBook,
+  GetBookCover,
   GetChapterFeed,
   ListBooks,
   ListBooksToProcess,
   ReportChapterError,
+  SaveBookCover,
   SaveChapterFeed,
   UpdateBook,
 } from '@epicfeed/library';
@@ -112,6 +114,8 @@ export interface Services {
   readonly getBook: GetBook;
   readonly updateBook: UpdateBook;
   readonly deleteBook: DeleteBook;
+  readonly saveBookCover: SaveBookCover;
+  readonly getBookCover: GetBookCover;
   readonly getChapterFeed: GetChapterFeed;
   readonly listBooksToProcess: ListBooksToProcess;
   readonly saveChapterFeed: SaveChapterFeed;
@@ -194,6 +198,8 @@ export function getServices(): Services {
     getBook: new GetBook(library),
     updateBook: new UpdateBook(library, systemClock),
     deleteBook: new DeleteBook(library),
+    saveBookCover: new SaveBookCover(library, systemClock),
+    getBookCover: new GetBookCover(library),
     getChapterFeed: new GetChapterFeed(library),
     listBooksToProcess: new ListBooksToProcess(library),
     saveChapterFeed: new SaveChapterFeed(library, systemClock),

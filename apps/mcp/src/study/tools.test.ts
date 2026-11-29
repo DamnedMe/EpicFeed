@@ -102,6 +102,7 @@ async function connect(
       }),
     ),
     createBook: vi.fn(() => Promise.reject(new Error('non usato'))),
+    uploadBookCover: vi.fn(() => Promise.reject(new Error('non usato'))),
     listBooksToProcess: vi.fn(() => Promise.reject(new Error('non usato'))),
     readBook: vi.fn(() => Promise.reject(new Error('non usato'))),
     saveChapterFeed: vi.fn(() => Promise.reject(new Error('non usato'))),

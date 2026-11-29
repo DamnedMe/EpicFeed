@@ -1,19 +1,30 @@
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
 import type { BookMode, ChapterDraft, ClipLength } from '@epicfeed/library';
-import { bookLanguageSchema, chapterFeedDraftSchema, checkChapterFeed } from '@epicfeed/library';
+import {
+  bookLanguageSchema,
+  chapterFeedDraftSchema,
+  chaptersFromOutline,
+  checkChapterFeed,
+  guessLanguage,
+} from '@epicfeed/library';
 import * as z from 'zod';
 import type { EpicFeedApi } from '../api-client.js';
 import { issuesResult, text, withErrors } from '../tool-results.js';
 import type { BookFile } from './book-file.js';
-import { chaptersFromOutline, guessLanguage, openBookFile } from './book-file.js';
+import { openBookFile } from './book-file.js';
 import type { BookLocator } from './locator.js';
 import { BOOK_CHAPTER_INSTRUCTIONS, BOOK_PROMPT_VERSION } from './prompt.js';
 
 /** Operazioni dell'API usate dagli strumenti dei libri (sostituibili nei test). */
 export type LibraryApi = Pick<
   EpicFeedApi,
-  'createBook' | 'listBooksToProcess' | 'readBook' | 'saveChapterFeed' | 'reportChapterError'
+  | 'createBook'
+  | 'uploadBookCover'
+  | 'listBooksToProcess'
+  | 'readBook'
+  | 'saveChapterFeed'
+  | 'reportChapterError'
 >;
 
 /** File dei libri sul PC (sostituibili nei test). */
@@ -134,13 +145,14 @@ export function registerLibraryTools(server: McpServer, api: LibraryApi, files: 
           chapters,
         });
         await files.locator.remember(created.bookId, file.path);
+        const cover = created.created ? await uploadCover(api, created.bookId, file) : false;
         const included = chapters.filter((chapter) => chapter.included);
         const lines = [
           created.created
             ? `Ho aggiunto "${file.title}" a EpicFeed, ${MODE_LABEL[modalita]} (${file.format.toUpperCase()}, lingua ${language}).`
             : `"${file.title}" era già in EpicFeed: uso il libro esistente.`,
           `libro_id: ${created.bookId}`,
-          `Capitoli nel feed: ${String(included.length)} di ${String(chapters.length)}.`,
+          `Capitoli nel feed: ${String(included.length)} di ${String(chapters.length)}.${cover ? ' Copertina presa dal libro.' : ''}`,
           ...chapters.map(
             (chapter) =>
               `- ${String(chapter.position)}. ${chapter.title}${chapter.pageStart === undefined ? '' : ` (pp. ${String(chapter.pageStart)}–${String(chapter.pageEnd)})`}${chapter.included ? '' : ' — escluso'}`,
@@ -330,6 +342,23 @@ export function registerLibraryTools(server: McpServer, api: LibraryApi, files: 
       ],
     }),
   );
+}
+
+/**
+ * Invia la copertina del libro, se il file ne ha una. Non blocca l'import:
+ * senza copertina l'app disegna quella tipografica.
+ *
+ * @returns `true` se la copertina è stata salvata.
+ */
+async function uploadCover(api: LibraryApi, bookId: string, file: BookFile): Promise<boolean> {
+  try {
+    const jpeg = await file.cover();
+    if (!jpeg) return false;
+    await api.uploadBookCover(bookId, jpeg);
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 /**

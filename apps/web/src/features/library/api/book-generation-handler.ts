@@ -19,7 +19,7 @@ import * as z from 'zod';
 import { apiError, apiOk } from '@/server/http';
 import type { GenerationAccessDeps } from '@/server/generation-api';
 import { authorize, domainErrorResponse, readJsonBody, zodIssues } from '@/server/generation-api';
-import { toNewBook } from './books-handler';
+import { readCover, toNewBook } from './books-handler';
 
 /**
  * API dei libri per Claude Desktop (ADR 0022), con il token "genera":
@@ -43,6 +43,7 @@ export interface BookGenerationDeps extends GenerationAccessDeps {
     position: number,
     error: string,
   ): Promise<void>;
+  saveCover(userId: UserId, bookId: string, data: Uint8Array): Promise<void>;
 }
 
 const SUBJECT = 'Il feed del capitolo';
@@ -241,6 +242,35 @@ export async function handleReportChapterError(
   try {
     await deps.reportChapterError(auth.userId, path.bookId, path.position, parsed.data.error);
     return apiOk({ saved: true }, 201);
+  } catch (error) {
+    return failure(error, deps);
+  }
+}
+
+/**
+ * `PUT /api/generation/books/:id/cover`: `importa_libro` invia la copertina
+ * presa dalla prima pagina del PDF o dall'EPUB, ridisegnata in JPEG sul PC.
+ *
+ * @param request - Richiesta HTTP (corpo: byte `image/jpeg`).
+ * @param rawId - Id dal percorso.
+ * @param deps - Servizi.
+ * @returns `{ saved: true }`.
+ */
+export async function handlePutCoverFromDesktop(
+  request: Request,
+  rawId: string,
+  deps: BookGenerationDeps,
+): Promise<Response> {
+  const auth = await authorize(request, deps);
+  if ('response' in auth) return auth.response;
+  const path = pathFrom(rawId);
+  if (!path) return apiError('NOT_FOUND', NO_BOOK);
+  await deps.record(auth.userId, 'save', null);
+  const data = await readCover(request);
+  if (data instanceof Response) return data;
+  try {
+    await deps.saveCover(auth.userId, path.bookId, data);
+    return apiOk({ saved: true });
   } catch (error) {
     return failure(error, deps);
   }

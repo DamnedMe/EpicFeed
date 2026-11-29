@@ -7,10 +7,12 @@ import {
   CreateBook,
   DeleteBook,
   GetBook,
+  GetBookCover,
   GetChapterFeed,
   ListBooks,
   ListBooksToProcess,
   ReportChapterError,
+  SaveBookCover,
   SaveChapterFeed,
   UpdateBook,
 } from '../application/books.js';
@@ -155,5 +157,23 @@ describe('DrizzleBookRepository', () => {
     await new DeleteBook(repo).execute(anna, bookId);
     const left = await pg.query(`select 1 from book_chapters where book_id = $1`, [bookId]);
     expect(left.rows).toEqual([]);
+  });
+
+  it('salva, sostituisce e rilegge la copertina solo del proprietario', async () => {
+    const { bookId } = await new CreateBook(repo).execute(anna, newBook('5'.repeat(64)));
+    const save = new SaveBookCover(repo, clock);
+    const jpeg = (last: number) => new Uint8Array([0xff, 0xd8, 0xff, 0xe0, last]);
+    await save.execute(anna, bookId, jpeg(1));
+    await save.execute(anna, bookId, jpeg(2));
+    const cover = await new GetBookCover(repo).execute(anna, bookId);
+    expect([...cover.data]).toEqual([0xff, 0xd8, 0xff, 0xe0, 2]);
+    expect(cover.updatedAt).toBe('2026-11-29T12:00:00.000Z');
+    expect((await new GetBook(repo).execute(anna, bookId)).coverPath).toBe(`${anna}/${bookId}.jpg`);
+    await expect(save.execute(bruno, bookId, jpeg(3))).rejects.toMatchObject({
+      code: 'NOT_FOUND',
+    });
+    await expect(new GetBookCover(repo).execute(bruno, bookId)).rejects.toMatchObject({
+      code: 'NOT_FOUND',
+    });
   });
 });

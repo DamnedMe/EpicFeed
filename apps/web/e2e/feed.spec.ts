@@ -13,6 +13,7 @@ const ORIGIN = 'http://epicfeed.test';
 const TYPES: Record<string, string> = {
   '.html': 'text/html',
   '.js': 'text/javascript',
+  '.mjs': 'text/javascript',
   '.css': 'text/css',
   '.woff2': 'font/woff2',
   '.wasm': 'application/wasm',
@@ -25,6 +26,7 @@ const PAGES: Record<string, string> = {
   '/profile': 'profile.html',
   '/profile/assistant': 'assistant.html',
   '/review': 'review.html',
+  '/library': 'library.html',
 };
 
 /**
@@ -36,6 +38,7 @@ function pageFile(path: string, cookie: string): string {
   const has = (name: string) => new RegExp(`(^|; )${name}=1`).test(cookie);
   if (path === '/' && has('ef-feed-copy')) return 'index-copy.html';
   if (path === '/review' && has('ef-sync-key')) return 'review-key.html';
+  if (path.startsWith('/library/')) return 'book.html';
   return PAGES[path] ?? path;
 }
 /** Fornitori dell'assistente, chiamati dal browser come in produzione (`src/proxy.ts`). */
@@ -44,6 +47,10 @@ const PROVIDERS =
 const CSP = `default-src 'self'; script-src 'self'; style-src 'self' 'nonce-e2e-nonce'; font-src 'self'; img-src 'self' data: blob:; connect-src 'self' ${PROVIDERS}`;
 /** CSP del worker dei test Python, come in produzione (`next.config.ts`). */
 const WORKER_CSP = "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self'";
+
+/** Copertina finta servita al posto di quella salvata. */
+const COVER =
+  '<svg xmlns="http://www.w3.org/2000/svg" width="2" height="3"><rect width="2" height="3" fill="#1f3a5f"/></svg>';
 
 let problems: string[];
 
@@ -55,6 +62,10 @@ test.beforeEach(async ({ page }) => {
   });
   await page.route(`${ORIGIN}/**`, async (route) => {
     const path = new URL(route.request().url()).pathname;
+    // Copertine dei libri: le chiede il tag <img>, non fetch (simulata nel banco dei Libri).
+    if (/^\/api\/books\/[\w-]+\/cover$/.test(path)) {
+      return route.fulfill({ status: 200, body: COVER, contentType: 'image/svg+xml' });
+    }
     const file = normalize(join(ROOT, pageFile(path, route.request().headers().cookie ?? '')));
     if (!file.startsWith(ROOT) || !existsSync(file)) return route.fulfill({ status: 404 });
     return route.fulfill({
@@ -653,4 +664,88 @@ test('senza chiave il Ripasso chiede la password per sincronizzare', async ({ pa
   await page.getByRole('button', { name: 'Sblocca' }).click();
   // Nel banco di prova il server non c'è: la password risulta sempre errata.
   await expect(page.getByRole('alert')).toHaveText('Password non corretta.');
+});
+
+test.describe('Libri', () => {
+  const pdf = join(import.meta.dirname, '..', '..', 'mcp', 'test', 'fixtures', 'book-outline.pdf');
+  const plainPdf = join(
+    import.meta.dirname,
+    '..',
+    '..',
+    'mcp',
+    'test',
+    'fixtures',
+    'book-plain.pdf',
+  );
+
+  test('libreria vuota, poi un PDF aggiunto dal foglio Nuovo libro', async ({ page }) => {
+    await page.goto(`${ORIGIN}/library`);
+    await expect(page.getByRole('heading', { name: 'Libri' })).toBeVisible();
+    await expect(page.getByText('Nessun libro ancora.')).toBeVisible();
+    await page.getByRole('button', { name: 'Nuovo libro' }).click();
+    const sheet = page.getByRole('dialog', { name: 'Nuovo libro' });
+    await sheet.locator('input[type=file]').setInputFiles(pdf);
+    await expect(sheet.getByText('Heaps and Priority Queues')).toBeVisible();
+    await expect(sheet.getByText('PDF · 5 pagine · 3 capitoli')).toBeVisible();
+    await expect(sheet.getByText('Copertina presa dalla prima pagina')).toBeVisible();
+    await sheet.getByRole('radio', { name: /Solo leggere/ }).click();
+    await sheet.getByRole('button', { name: /Capitoli da includere/ }).click();
+    await sheet.getByRole('checkbox', { name: /Chapter 3 Heapsort/ }).uncheck();
+    await expect(sheet.getByText('2 di 3')).toBeVisible();
+    await sheet.getByRole('button', { name: 'Crea il feed' }).click();
+    await expect(page).toHaveURL(/\/library\/80000000-0000-4000-8000-000000000001$/);
+    await page.reload();
+    await expect(page.getByRole('heading', { name: 'Heaps and Priority Queues' })).toBeVisible();
+    await expect(page.getByText('0 di 2 capitoli pronti')).toBeVisible();
+    await expect(page.getByText('escluso · p. 4')).toBeVisible();
+    expect(
+      await page.evaluate(() =>
+        sessionStorage.getItem('fake-cover-80000000-0000-4000-8000-000000000001'),
+      ),
+    ).not.toBeNull();
+
+    await page.goto(`${ORIGIN}/library`);
+    await expect(page.locator('.ef-lib-tile')).toHaveCount(1);
+    await expect(page.getByText('nuovo · da elaborare')).toBeVisible();
+    await expect(page.getByText('Un libro aspetta Claude Desktop')).toBeVisible();
+    await page.getByRole('button', { name: 'Studio' }).click();
+    await expect(page.getByText('Nessun libro in questa sezione.')).toBeVisible();
+    await page.getByRole('button', { name: 'Lettura' }).click();
+    await expect(page.locator('.ef-lib-tile')).toHaveCount(1);
+  });
+
+  test('un PDF senza segnalibri si aggiunge da Claude Desktop', async ({ page }) => {
+    await page.goto(`${ORIGIN}/library`);
+    await page.getByRole('button', { name: 'Nuovo libro' }).click();
+    const sheet = page.getByRole('dialog', { name: 'Nuovo libro' });
+    await sheet.locator('input[type=file]').setInputFiles(plainPdf);
+    await expect(
+      sheet.getByText('aggiungi a EpicFeed il libro book-plain.pdf, da studiare'),
+    ).toBeVisible();
+    await sheet.locator('input[type=file]').setInputFiles({
+      name: 'note.pdf',
+      mimeType: 'application/pdf',
+      buffer: Buffer.from('solo testo'),
+    });
+    await expect(sheet.getByRole('alert')).toHaveText('Il file non è un PDF né un EPUB.');
+  });
+
+  test('cambia modalità e cancella il libro', async ({ page }) => {
+    await page.goto(`${ORIGIN}/library`);
+    await page.getByRole('button', { name: 'Nuovo libro' }).click();
+    const sheet = page.getByRole('dialog', { name: 'Nuovo libro' });
+    await sheet.locator('input[type=file]').setInputFiles(pdf);
+    await sheet.getByRole('button', { name: 'Crea il feed' }).click();
+    // Nel banco la navigazione cambia solo l'indirizzo: si ricarica per aprire la scheda.
+    await expect(page).toHaveURL(/\/library\/[\w-]+$/);
+    await page.reload();
+    await expect(page.getByRole('heading', { name: 'Heaps and Priority Queues' })).toBeVisible();
+    await page.getByRole('button', { name: 'Leggere' }).click();
+    await expect(page.getByText(/Solo leggere toglie schede e quiz/)).toBeVisible();
+    await page.getByRole('button', { name: 'Conferma' }).click();
+    await expect(page.getByText('Passaggi chiave, senza quiz né ripasso')).toBeVisible();
+    await page.getByRole('button', { name: 'Elimina libro' }).click();
+    await page.getByRole('button', { name: 'Elimina', exact: true }).click();
+    await expect(page).toHaveURL(`${ORIGIN}/library`);
+  });
 });

@@ -3,13 +3,13 @@ import { Icon } from '@/features/feed/icons';
 
 /**
  * Barra in basso del design approvato: Feed · Ripasso · Libri · Io (ADR 0015,
- * punto 7). Ripasso (M4) contiene anche l'Esame (ADR 0017); Libri (M7) è
- * visibile ma spento. Senza `active` (durante il caricamento di una pagina)
+ * punto 7). Ripasso (M4) contiene anche l'Esame (ADR 0017); Libri (M7,
+ * ADR 0022) è la libreria personale. Senza `active` (durante il caricamento di una pagina)
  * nessuna voce è evidenziata. Solo icone: i nomi delle voci restano per i
  * lettori di schermo (`sr-only`) ma non si vedono, perché su mobile le
  * etichette sotto le icone appesantivano la barra.
  */
-export function BottomNav({ active }: { active?: 'feed' | 'review' | 'profile' }) {
+export function BottomNav({ active }: { active?: 'feed' | 'review' | 'library' | 'profile' }) {
   return (
     <nav className="ef-nav" aria-label="Sezioni">
       <Link
@@ -28,10 +28,14 @@ export function BottomNav({ active }: { active?: 'feed' | 'review' | 'profile' }
         <Icon name="review" />
         <span className="sr-only">Ripasso</span>
       </Link>
-      <span className="off" aria-disabled="true">
+      <Link
+        href="/library"
+        className={active === 'library' ? 'on' : ''}
+        aria-current={active === 'library' ? 'page' : undefined}
+      >
         <Icon name="books" />
-        <span className="sr-only">Libri, in arrivo</span>
-      </span>
+        <span className="sr-only">Libri</span>
+      </Link>
       <Link
         href="/profile"
         className={active === 'profile' ? 'on' : ''}

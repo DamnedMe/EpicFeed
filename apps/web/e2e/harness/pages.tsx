@@ -7,6 +7,8 @@ import { ProfilePanel } from '@/app/profile/profile-panel';
 import { BottomNav } from '@/components/bottom-nav';
 import { AssistantSettingsPanel } from '@/features/assistant/assistant-settings';
 import { FeedApp } from '@/features/feed/feed-app';
+import { BookDetailView } from '@/features/library/book-detail';
+import { LibraryApp } from '@/features/library/library-app';
 import type { SubjectFeed } from '@/features/feed/model';
 import { ReviewApp } from '@/features/review/review-app';
 
@@ -45,6 +47,26 @@ export function AssistantPage() {
       </header>
       <AssistantSettingsPanel />
       <BottomNav active="profile" />
+    </div>
+  );
+}
+
+/** Tab *Libri*, come `src/app/library/page.tsx`. */
+export function LibraryPage() {
+  return (
+    <div className="ef-page">
+      <LibraryApp />
+      <BottomNav active="library" />
+    </div>
+  );
+}
+
+/** Scheda di un libro, come `src/app/library/[id]/page.tsx`. */
+export function BookPage({ bookId }: { bookId: string }) {
+  return (
+    <div className="ef-page">
+      <BookDetailView bookId={bookId} />
+      <BottomNav active="library" />
     </div>
   );
 }

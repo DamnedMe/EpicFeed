@@ -90,7 +90,23 @@ export function bearerToken(request: Request): string | null {
  * @returns Il corpo, oppure `null` se supera il limite.
  */
 export async function readLimited(request: Request, limit: number): Promise<string | null> {
-  if (!request.body) return '';
+  const bytes = await readLimitedBytes(request, limit);
+  return bytes === null ? null : new TextDecoder().decode(bytes);
+}
+
+/**
+ * Legge il corpo come byte fermandosi appena supera il limite (per le
+ * immagini, come la copertina di un libro).
+ *
+ * @param request - Richiesta HTTP.
+ * @param limit - Byte massimi ammessi.
+ * @returns I byte, oppure `null` se il corpo supera il limite.
+ */
+export async function readLimitedBytes(
+  request: Request,
+  limit: number,
+): Promise<Uint8Array | null> {
+  if (!request.body) return new Uint8Array(0);
   const reader = request.body.getReader();
   const chunks: Uint8Array[] = [];
   let size = 0;
@@ -110,7 +126,7 @@ export async function readLimited(request: Request, limit: number): Promise<stri
     bytes.set(chunk, offset);
     offset += chunk.byteLength;
   }
-  return new TextDecoder().decode(bytes);
+  return bytes;
 }
 
 /**

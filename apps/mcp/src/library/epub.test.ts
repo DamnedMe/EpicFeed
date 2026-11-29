@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { attribute, openEpub, xhtmlToText } from './epub.js';
+import { attribute, xhtmlToText } from '@epicfeed/library';
+import { openEpub } from './epub.js';
 
 const fixture = (name: string) =>
   readFileSync(new URL(`../../test/fixtures/${name}`, import.meta.url));
