@@ -1,8 +1,8 @@
 {
-  "aggiornato": "2026-11-28",
+  "aggiornato": "2026-11-29",
   "mvpFinoA": "M4",
   "ultimoTraguardo": "**M6 Assistente di studio** chiusa il 28/11: in Claude Desktop cerca lezione, concetti deboli, quiz al volo interattivo che conta nel ripasso, segnala errore e risposte alle domande in coda; nell'app *Chiedi a Claude* con una chiave API propria (Gemini, Claude, OpenAI) o, senza, in coda per Claude Desktop con *Io › Le mie domande*.",
-  "inCorso": "**M7 Libri**: da avviare.",
+  "inCorso": "**M7 Libri**: scelte fatte ([ADR 0022](docs/decisions/0022-books-m7.md)); pronti dominio, tabelle private e API dei libri. Prossimi: strumenti per Claude Desktop, libreria e lettore nell'app.",
   "milestone": [
     {
       "id": "M0",
@@ -49,7 +49,8 @@
     {
       "id": "M7",
       "nome": "Libri",
-      "stato": "da-fare"
+      "stato": "in-corso",
+      "avanzamento": 0.25
     },
     {
       "id": "M8",

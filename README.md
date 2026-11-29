@@ -22,14 +22,14 @@
 <!-- stato:inizio -->
 <!-- Blocco generato da scripts/docs-status.mjs a partire da docs/status.json: non modificarlo a mano. -->
 <picture>
-  <source media="(prefers-color-scheme: light)" srcset="https://study-feed-steel.vercel.app/readme/status-light.svg?v=2026-11-28">
-  <img src="https://study-feed-steel.vercel.app/readme/status-dark.svg?v=2026-11-28" alt="Stato dello sviluppo di EpicFeed: milestone da M0 a M9" width="100%">
+  <source media="(prefers-color-scheme: light)" srcset="https://study-feed-steel.vercel.app/readme/status-light.svg?v=2026-11-29">
+  <img src="https://study-feed-steel.vercel.app/readme/status-dark.svg?v=2026-11-29" alt="Stato dello sviluppo di EpicFeed: milestone da M0 a M9" width="100%">
 </picture>
 
 > [!TIP]
 > 🏁 Ultimo traguardo: **M6 Assistente di studio** chiusa il 28/11: in Claude Desktop cerca lezione, concetti deboli, quiz al volo interattivo che conta nel ripasso, segnala errore e risposte alle domande in coda; nell'app *Chiedi a Claude* con una chiave API propria (Gemini, Claude, OpenAI) o, senza, in coda per Claude Desktop con *Io › Le mie domande*.
 >
-> 🛠️ Ora: **M7 Libri**: da avviare.
+> 🛠️ Ora: **M7 Libri**: scelte fatte ([ADR 0022](docs/decisions/0022-books-m7.md)); pronti dominio, tabelle private e API dei libri. Prossimi: strumenti per Claude Desktop, libreria e lettore nell'app.
 
 <!-- stato:fine -->
 

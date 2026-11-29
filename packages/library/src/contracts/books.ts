@@ -119,3 +119,9 @@ type Assert<T extends true> = T;
 export type ChapterFeedMatchesDomain = Assert<
   ChapterFeedDraftInput extends ChapterFeedDraft ? true : false
 >;
+
+/** Corpo massimo delle richieste sui libri dalla web app (200 capitoli con titolo: ~100 KB). */
+export const MAX_BOOK_REQUEST_BYTES = 128 * 1024;
+
+/** Corpo massimo del salvataggio del feed di un capitolo (due lingue e paragrafi: ~100 KB). */
+export const MAX_CHAPTER_FEED_BYTES = 512 * 1024;
