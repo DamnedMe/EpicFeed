@@ -59,6 +59,8 @@ await build({
   outfile: prerenderFile,
   platform: 'node',
   format: 'esm',
+  // pdf.js e fflate si usano solo nel browser (foglio *Nuovo libro*): nel prerender restano fuori.
+  external: ['pdfjs-dist', 'fflate'],
   banner: {
     js: "import { createRequire } from 'node:module'; const require = createRequire(import.meta.url);",
   },
@@ -74,6 +76,7 @@ const result = await build({
     profile: join(here, 'profile-entry.tsx'),
     review: join(here, 'review-entry.tsx'),
     assistant: join(here, 'assistant-entry.tsx'),
+    library: join(here, 'library-entry.tsx'),
   },
   outdir: out,
   // Come la build di produzione: il budget di Lighthouse misura anche questo banco.
@@ -120,6 +123,8 @@ const page = (script, markup = '', extra = '') =>
 // Worker dei test Python e Pyodide (copiato da `pnpm build` in public/pyodide).
 cpSync(join(app, 'public', 'python-worker.js'), join(out, 'python-worker.js'));
 cpSync(join(app, 'public', 'pyodide'), join(out, 'pyodide'), { recursive: true });
+// Worker di pdf.js per il foglio *Nuovo libro* (copiato da `pnpm build` in public/pdfjs).
+cpSync(join(app, 'public', 'pdfjs'), join(out, 'pdfjs'), { recursive: true });
 // Feed alla prima apertura (prima lezione dal server) e con la copia sul dispositivo.
 writeFileSync(
   join(out, 'index.html'),
@@ -131,4 +136,7 @@ writeFileSync(join(out, 'assistant.html'), page('assistant', prerender.html.assi
 // Ripasso senza e con la chiave della sincronizzazione sul dispositivo.
 writeFileSync(join(out, 'review.html'), page('review', prerender.html.review()));
 writeFileSync(join(out, 'review-key.html'), page('review', prerender.html.reviewWithKey()));
+// Libreria (prima i libri dal server finto) e scheda di un libro (disegnata nel browser).
+writeFileSync(join(out, 'library.html'), page('library', prerender.html.library()));
+writeFileSync(join(out, 'book.html'), page('library'));
 console.log(`Banco di prova pronto in ${out}`);

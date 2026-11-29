@@ -20,3 +20,4 @@ playwright-report/
 
 # Pyodide copiato dal pacchetto npm al build (scripts/copy-pyodide.mjs)
 apps/web/public/pyodide/
+apps/web/public/pdfjs/

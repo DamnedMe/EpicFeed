@@ -13,6 +13,7 @@ import '@/features/feed/styles/sheets.css';
 import '@/components/bottom-nav.css';
 import '@/components/page.css';
 import '@/features/review/review.css';
+import '@/features/library/library.css';
 import '@/features/exam/exam.css';
 import '@/features/assistant/assistant.css';
 

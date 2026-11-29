@@ -1,6 +1,6 @@
 import { and, asc, count, desc, eq, ne } from 'drizzle-orm';
 import type { UserId } from '@epicfeed/shared';
-import { bookChapters, books, withUserRls } from '@epicfeed/db';
+import { bookChapters, bookCovers, books, withUserRls } from '@epicfeed/db';
 import type { Database } from '@epicfeed/db';
 import type {
   BookFormat,
@@ -12,6 +12,7 @@ import type {
 import type { ChapterFeedDraft } from '../domain/chapter-feed.js';
 import type {
   BookChanges,
+  BookCover,
   BookRepository,
   NewBook,
   StoredBook,
@@ -180,6 +181,34 @@ export class DrizzleBookRepository implements BookRepository {
       .where(and(eq(books.id, bookId), eq(books.userId, userId)))
       .returning({ id: books.id });
     return rows.length > 0;
+  }
+
+  /** {@inheritDoc BookRepository.saveCover} */
+  async saveCover(userId: UserId, bookId: string, data: Uint8Array, at: Date): Promise<boolean> {
+    return this.db.transaction(async (tx) => {
+      const updated = await tx
+        .update(books)
+        .set({ coverPath: `${userId}/${bookId.toLowerCase()}.jpg`, updatedAt: at })
+        .where(and(eq(books.id, bookId), eq(books.userId, userId)))
+        .returning({ id: books.id });
+      if (updated.length === 0) return false;
+      await tx
+        .insert(bookCovers)
+        .values({ bookId, userId, data, updatedAt: at })
+        .onConflictDoUpdate({ target: bookCovers.bookId, set: { data, updatedAt: at } });
+      return true;
+    });
+  }
+
+  /** {@inheritDoc BookRepository.loadCover} */
+  async loadCover(userId: UserId, bookId: string): Promise<BookCover | null> {
+    const [row] = await withUserRls(this.db, userId, (tx) =>
+      tx
+        .select({ data: bookCovers.data, updatedAt: bookCovers.updatedAt })
+        .from(bookCovers)
+        .where(and(eq(bookCovers.bookId, bookId), eq(bookCovers.userId, userId))),
+    );
+    return row ? { data: new Uint8Array(row.data), updatedAt: row.updatedAt.toISOString() } : null;
   }
 
   /** {@inheritDoc BookRepository.loadChapterFeed} */

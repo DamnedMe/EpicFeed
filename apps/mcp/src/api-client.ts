@@ -501,6 +501,24 @@ export class EpicFeedApi {
     );
   }
 
+  /**
+   * Copertina del libro (JPEG già ridisegnato sul PC).
+   *
+   * @param bookId - Libro.
+   * @param jpeg - Immagine, al massimo 300 KB.
+   */
+  async uploadBookCover(bookId: string, jpeg: Uint8Array): Promise<void> {
+    await this.request(
+      `/api/generation/books/${encodeURIComponent(bookId)}/cover`,
+      {
+        method: 'PUT',
+        body: new Blob([jpeg.slice()], { type: 'image/jpeg' }),
+        headers: { 'content-type': 'image/jpeg' },
+      },
+      completionSavedSchema,
+    );
+  }
+
   private async request<T>(path: string, init: RequestInit, schema: z.ZodType<T>): Promise<T> {
     const url = new URL(path, this.baseUrl);
     let response: Response;
@@ -511,6 +529,7 @@ export class EpicFeedApi {
           authorization: `Bearer ${this.options.token}`,
           accept: 'application/json',
           ...(init.body === undefined ? {} : { 'content-type': 'application/json' }),
+          ...(init.headers as Record<string, string> | undefined),
         },
         redirect: 'error',
         signal: AbortSignal.timeout(this.timeoutMs),

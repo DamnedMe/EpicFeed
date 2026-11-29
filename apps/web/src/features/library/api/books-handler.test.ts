@@ -7,7 +7,9 @@ import {
   handleDeleteBook,
   handleGetBook,
   handleGetChapterFeed,
+  handleGetCover,
   handleListBooks,
+  handlePutCover,
   handleUpdateBook,
 } from './books-handler';
 
@@ -16,6 +18,7 @@ vi.mock('server-only', () => ({}));
 const user = '0a0a0a0a-0000-4000-8000-00000000000a';
 const bookId = '80000000-0000-4000-8000-000000000001';
 const origin = 'http://localhost';
+const jpeg = new Uint8Array([0xff, 0xd8, 0xff, 0xe0]);
 
 const newBook = {
   title: 'Algoritmi in pratica',
@@ -40,6 +43,8 @@ function deps(overrides: Partial<BooksHandlerDeps> = {}): BooksHandlerDeps {
     updateBook: () => Promise.resolve(detail),
     deleteBook: () => Promise.resolve(),
     getChapterFeed: () => Promise.resolve({ bookId, position: 0 } as StoredChapterFeed),
+    saveCover: () => Promise.resolve(),
+    getCover: () => Promise.resolve({ data: jpeg, updatedAt: '2026-11-29T12:00:00.000Z' }),
     logError: vi.fn(),
     ...overrides,
   };
@@ -140,5 +145,79 @@ describe('libreria dalla web app', () => {
       deps({ getChapterFeed: () => Promise.reject(new DomainError('NOT_FOUND', 'no')) }),
     );
     expect(notReady.status).toBe(404);
+  });
+});
+
+describe('copertina', () => {
+  const upload = (body: BodyInit, headers: Record<string, string> = {}) =>
+    new Request(`${origin}/api/books/${bookId}/cover`, {
+      method: 'PUT',
+      headers: { origin, 'content-type': 'image/jpeg', ...headers },
+      body,
+    });
+
+  it('salva un JPEG dalla stessa origine', async () => {
+    const saveCover = vi.fn(() => Promise.resolve());
+    const saved = await handlePutCover(upload(jpeg), bookId, deps({ saveCover }));
+    expect(saved.status).toBe(200);
+    expect(saveCover).toHaveBeenCalledWith(user, bookId, jpeg);
+  });
+
+  it('rifiuta altre origini, altri tipi, corpi vuoti o troppo grandi', async () => {
+    const d = deps();
+    expect(
+      (await handlePutCover(upload(jpeg, { origin: 'https://x.test' }), bookId, d)).status,
+    ).toBe(403);
+    expect(
+      (await handlePutCover(upload(jpeg, { 'content-type': 'image/png' }), bookId, d)).status,
+    ).toBe(400);
+    expect((await handlePutCover(upload(new Uint8Array(0)), bookId, d)).status).toBe(400);
+    expect((await handlePutCover(upload(new Uint8Array(300 * 1024 + 1)), bookId, d)).status).toBe(
+      413,
+    );
+    expect((await handlePutCover(upload(jpeg), 'non-un-id', d)).status).toBe(404);
+    const invalid = await handlePutCover(
+      upload(jpeg),
+      bookId,
+      deps({
+        saveCover: () =>
+          Promise.reject(
+            new DomainError('INVALID_CONTENT', 'La copertina deve essere un’immagine JPEG'),
+          ),
+      }),
+    );
+    expect(invalid.status).toBe(422);
+  });
+
+  it('serve la copertina con ETag e 304', async () => {
+    const get = (headers: Record<string, string> = {}) =>
+      handleGetCover(
+        new Request(`${origin}/api/books/${bookId}/cover`, { headers }),
+        bookId,
+        deps(),
+      );
+    const first = await get();
+    expect(first.status).toBe(200);
+    expect(first.headers.get('content-type')).toBe('image/jpeg');
+    expect(first.headers.get('cache-control')).toContain('private');
+    expect(new Uint8Array(await first.arrayBuffer())).toEqual(jpeg);
+    const etag = first.headers.get('etag') ?? '';
+    expect((await get({ 'if-none-match': etag })).status).toBe(304);
+    const missing = await handleGetCover(
+      new Request(`${origin}/api/books/${bookId}/cover`),
+      bookId,
+      deps({ getCover: () => Promise.reject(new DomainError('NOT_FOUND', 'x')) }),
+    );
+    expect(missing.status).toBe(404);
+    expect((await handleGetCover(new Request(origin), 'x', deps())).status).toBe(404);
+    expect(
+      (
+        await handleGetCover(
+          new Request(origin),
+          bookId,
+          deps({ currentUserId: () => Promise.resolve(null) }),
+        )
+      ).status,
+    ).toBe(401);
   });
 });

@@ -66,6 +66,19 @@ const paths = {
     </>
   ),
   close: <path d="M6 6l12 12M18 6L6 18" />,
+  plus: <path d="M12 5v14M5 12h14" />,
+  study: (
+    <>
+      <path d="M5 4h14v16H5z" />
+      <path d="M8.5 12l2.5 2.5 4.5-5" />
+    </>
+  ),
+  read: (
+    <>
+      <path d="M3 5.5C5.5 4.5 9 4.5 12 6.5v13c-3-2-6.5-2-9-1z" />
+      <path d="M21 5.5c-2.5-1-6-1-9 1v13c3-2 6.5-2 9-1z" />
+    </>
+  ),
   flag: <path d="M5 21V4h11l-1.5 4L16 12H5" />,
 } as const;
 

@@ -13,7 +13,7 @@ Mappa "funzione → file". La repo è organizzata in un pacchetto per funzione (
 | `feed` | schede a battute, domande, generazione via MCP, slide, correzioni personali (Segnala errore) | `/` | `packages/feed` |
 | `review` | ripasso FSRS e sincronizzazione cifrata | `/review` | `packages/review` (la cifratura della copia in `src/crypto`, `@epicfeed/review/crypto`; gli archivi del browser in `apps/web/src/features/review` e `sync`) |
 | `exam` | quiz di modulo, esercizi, correzione di Claude, colloquio | `/review#esame` | `packages/exam` |
-| `library` | libri personali in PDF o EPUB: catalogo, capitoli, feed di un capitolo (idea, passaggi, schede, domande) | `/library` (da M7, PR 3) | `packages/library` |
+| `library` | libri personali in PDF o EPUB: catalogo, capitoli, feed di un capitolo (idea, passaggi, schede, domande) | `/library`, `/library/{id}` | `packages/library` |
 | `assistant` | assistente nell'app con la chiave API dello studente (fornitori, contesto della scheda, richieste) e domande in coda per Claude Desktop | `/profile/assistant`, `/profile/questions`, *Chiedi a Claude* nel feed | `packages/assistant` (il browser in `apps/web/src/features/assistant`) |
 
 Pagine fuori dalle funzioni: `/login` (accesso), `/profile` e `/profile/saved` (preferenze e schede salvate); `/profile/assistant` e `/profile/questions` usano `features/assistant`.

@@ -18,6 +18,8 @@ export default createConfig({
         'e2e/.harness/**',
         // Pyodide copiato al build dal pacchetto npm (scripts/copy-pyodide.mjs).
         'public/pyodide/**',
+        // Worker di pdf.js copiato al build (scripts/copy-pdfjs.mjs).
+        'public/pdfjs/**',
         'test-results/**',
         'next-env.d.ts',
         'postcss.config.mjs',

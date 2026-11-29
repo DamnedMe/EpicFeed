@@ -18,6 +18,7 @@ import type {
 import { BOOK_LIMITS, bookProgress, nextChapterToProcess, normalizeBook } from '../domain/book.js';
 import type { ChapterFeedDraft } from '../domain/chapter-feed.js';
 import { checkChapterFeed } from '../domain/chapter-feed.js';
+import { checkCoverImage } from '../domain/cover.js';
 
 /** Libro salvato, senza capitoli. */
 export interface StoredBook {
@@ -100,6 +101,14 @@ export interface BookRepository {
   ): Promise<void>;
   /** Cancella libro e capitoli; `true` se c'era. */
   delete(userId: UserId, bookId: string): Promise<boolean>;
+  /**
+   * Salva (o sostituisce) la copertina e la segna nel libro.
+   *
+   * @returns `true` se il libro c'è.
+   */
+  saveCover(userId: UserId, bookId: string, data: Uint8Array, at: Date): Promise<boolean>;
+  /** Copertina del libro con la data dell'ultima modifica, oppure `null`. */
+  loadCover(userId: UserId, bookId: string): Promise<BookCover | null>;
   /** Feed di un capitolo pronto, oppure `null`. */
   loadChapterFeed(
     userId: UserId,
@@ -295,6 +304,58 @@ export class DeleteBook {
     if (!(await this.repository.delete(userId, bookId))) {
       throw new DomainError('NOT_FOUND', 'Libro non trovato');
     }
+  }
+}
+
+/** Copertina salvata. */
+export interface BookCover {
+  readonly data: Uint8Array;
+  readonly updatedAt: string;
+}
+
+/**
+ * Caso d'uso **SaveBookCover**: l'app (foglio *Nuovo libro*, *cambia*) o
+ * `importa_libro` salvano la copertina del libro.
+ */
+export class SaveBookCover {
+  /**
+   * @param repository - Persistenza dei libri.
+   * @param clock - Orologio.
+   */
+  constructor(
+    private readonly repository: BookRepository,
+    private readonly clock: Clock,
+  ) {}
+
+  /**
+   * @param userId - Studente.
+   * @param bookId - Libro.
+   * @param data - Immagine JPEG.
+   * @throws {@link DomainError} `INVALID_CONTENT`, `LIMIT_REACHED` o `NOT_FOUND`.
+   */
+  async execute(userId: UserId, bookId: string, data: Uint8Array): Promise<void> {
+    checkCoverImage(data);
+    if (!(await this.repository.saveCover(userId, bookId, data, this.clock.now()))) {
+      throw new DomainError('NOT_FOUND', 'Libro non trovato');
+    }
+  }
+}
+
+/** Caso d'uso **GetBookCover**: l'app mostra la copertina. */
+export class GetBookCover {
+  /** @param repository - Persistenza dei libri. */
+  constructor(private readonly repository: BookRepository) {}
+
+  /**
+   * @param userId - Studente.
+   * @param bookId - Libro.
+   * @returns La copertina.
+   * @throws {@link DomainError} `NOT_FOUND` se il libro o la copertina mancano.
+   */
+  async execute(userId: UserId, bookId: string): Promise<BookCover> {
+    const cover = await this.repository.loadCover(userId, bookId);
+    if (!cover) throw new DomainError('NOT_FOUND', 'Copertina non trovata');
+    return cover;
   }
 }
 

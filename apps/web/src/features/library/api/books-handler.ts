@@ -1,11 +1,13 @@
 import type {
   BookChanges,
+  BookCover,
   BookDetail,
   BookSummary,
   NewBook,
   StoredChapterFeed,
 } from '@epicfeed/library';
 import {
+  COVER_MAX_BYTES,
   MAX_BOOK_REQUEST_BYTES,
   createBookRequestSchema,
   updateBookRequestSchema,
@@ -13,7 +15,14 @@ import {
 import type { UserId } from '@epicfeed/shared';
 import { DomainError, parseId } from '@epicfeed/shared';
 import * as z from 'zod';
-import { apiError, apiOk, isSameOrigin, readLimited } from '@/server/http';
+import {
+  apiError,
+  apiOk,
+  matchesEtag,
+  isSameOrigin,
+  readLimited,
+  readLimitedBytes,
+} from '@/server/http';
 
 /**
  * Handler dei libri per la web app (ADR 0022), con la sessione dello
@@ -41,6 +50,8 @@ export interface BooksHandlerDeps {
     bookId: string,
     position: number,
   ) => Promise<StoredChapterFeed>;
+  readonly saveCover: (userId: UserId, bookId: string, data: Uint8Array) => Promise<void>;
+  readonly getCover: (userId: UserId, bookId: string) => Promise<BookCover>;
   readonly logError: (error: unknown) => void;
 }
 
@@ -258,5 +269,91 @@ export async function handleGetChapterFeed(
     return apiOk({ chapter: await deps.getChapterFeed(userId, bookId, position.data) });
   } catch (error) {
     return failure(error, deps, notReady);
+  }
+}
+
+/**
+ * `PUT /api/books/:id/cover`: copertina scelta nel foglio *Nuovo libro* o con
+ * *cambia* (JPEG ridisegnato dall'app, al massimo 300 KB).
+ *
+ * @param request - Richiesta HTTP (corpo: byte `image/jpeg`).
+ * @param rawId - Id dal percorso.
+ * @param deps - Servizi.
+ * @returns `{ saved: true }`.
+ */
+export async function handlePutCover(
+  request: Request,
+  rawId: string,
+  deps: BooksHandlerDeps,
+): Promise<Response> {
+  if (!isSameOrigin(request)) return apiError('FORBIDDEN', 'Richiesta non ammessa.');
+  const userId = await authenticate(deps);
+  if (userId instanceof Response) return userId;
+  const bookId = bookIdFrom(rawId);
+  if (!bookId) return apiError('NOT_FOUND', NO_BOOK);
+  const data = await readCover(request);
+  if (data instanceof Response) return data;
+  try {
+    await deps.saveCover(userId, bookId, data);
+    return apiOk({ saved: true });
+  } catch (error) {
+    return failure(error, deps);
+  }
+}
+
+/**
+ * Legge il corpo di una copertina: `image/jpeg`, non vuoto, entro
+ * {@link COVER_MAX_BYTES}. Il contenuto lo controlla poi il dominio.
+ *
+ * @param request - Richiesta HTTP.
+ * @returns I byte, oppure la risposta d'errore.
+ */
+export async function readCover(request: Request): Promise<Uint8Array | Response> {
+  if (request.headers.get('content-type')?.split(';')[0]?.trim() !== 'image/jpeg') {
+    return apiError('INVALID_REQUEST', 'La copertina deve essere un’immagine JPEG.');
+  }
+  const declared = Number(request.headers.get('content-length') ?? 0);
+  const data = declared > COVER_MAX_BYTES ? null : await readLimitedBytes(request, COVER_MAX_BYTES);
+  if (data === null) return apiError('PAYLOAD_TOO_LARGE', 'La copertina supera 300 KB.');
+  if (data.length === 0) return apiError('INVALID_REQUEST', 'La copertina è vuota.');
+  return data;
+}
+
+/**
+ * `GET /api/books/:id/cover`: la copertina, solo al proprietario. L'app la
+ * chiede con `?v=` uguale alla data del libro, quindi il browser può tenerla
+ * a lungo; l'ETag evita di riscaricarla quando la data è la stessa.
+ *
+ * @param request - Richiesta HTTP (`If-None-Match` facoltativo).
+ * @param rawId - Id dal percorso.
+ * @param deps - Servizi.
+ * @returns L'immagine, `304` o un errore.
+ */
+export async function handleGetCover(
+  request: Request,
+  rawId: string,
+  deps: BooksHandlerDeps,
+): Promise<Response> {
+  const userId = await authenticate(deps);
+  if (userId instanceof Response) return userId;
+  const bookId = bookIdFrom(rawId);
+  if (!bookId) return apiError('NOT_FOUND', NO_BOOK);
+  try {
+    const cover = await deps.getCover(userId, bookId);
+    const etag = `"${String(Date.parse(cover.updatedAt))}"`;
+    const headers = {
+      'Cache-Control': 'private, max-age=2592000',
+      ETag: etag,
+      'X-Content-Type-Options': 'nosniff',
+    };
+    if (matchesEtag(request.headers.get('if-none-match'), etag)) {
+      return new Response(null, { status: 304, headers });
+    }
+    return new Response(cover.data.slice().buffer, {
+      status: 200,
+      headers: { ...headers, 'Content-Type': 'image/jpeg' },
+    });
+  } catch (error) {
+    return failure(error, deps, 'Copertina non trovata.');
   }
 }

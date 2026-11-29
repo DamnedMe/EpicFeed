@@ -67,6 +67,7 @@ function missingTokenApi(): GenerationApi {
     listPendingQuestions: fail,
     answerQuestion: fail,
     createBook: fail,
+    uploadBookCover: fail,
     listBooksToProcess: fail,
     readBook: fail,
     saveChapterFeed: fail,

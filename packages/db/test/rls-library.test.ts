@@ -29,6 +29,10 @@ beforeAll(async () => {
      values ($1, $2, 0, 'Introduzione', 1, 20)`,
     [annaBook, anna],
   );
+  await db.query(`insert into book_covers (book_id, user_id, data) values ($1, $2, '\\xffd8ff')`, [
+    annaBook,
+    anna,
+  ]);
 });
 
 afterAll(async () => {
@@ -44,6 +48,9 @@ describe('Libri: area privata', () => {
     expect(await books(bruno)).toEqual([{ user_id: bruno }]);
     expect(await chapters(anna)).toEqual([{ user_id: anna }]);
     expect(await chapters(bruno)).toEqual([]);
+    const covers = (user: string) => asUser(db, user, (q) => q(`select user_id from book_covers`));
+    expect(await covers(anna)).toEqual([{ user_id: anna }]);
+    expect(await covers(bruno)).toEqual([]);
     await expect(asUser(db, null, (q) => q(`select * from books`))).rejects.toThrow(
       /permission denied/,
     );
@@ -53,6 +60,7 @@ describe('Libri: area privata', () => {
     `update books set title = 'x'`,
     `delete from books`,
     `update book_chapters set status = 'error'`,
+    `delete from book_covers`,
     `insert into books (user_id, title, format, mode, clip_length, language, file_bytes, fingerprint) values ('${anna}', 't', 'epub', 'read', 'short', 'en', 1, '${'c'.repeat(64)}')`,
   ])('scrittura negata dal client: %s', async (statement) => {
     await expect(asUser(db, anna, (q) => q(statement))).rejects.toThrow(/permission denied/);
@@ -60,6 +68,18 @@ describe('Libri: area privata', () => {
 });
 
 describe('Libri: integrità', () => {
+  it('copertina non vuota e al massimo 300 KB', async () => {
+    await expect(
+      db.query(`update book_covers set data = ''::bytea where book_id = $1`, [annaBook]),
+    ).rejects.toThrow(/book_covers_data_check/);
+    await expect(
+      db.query(
+        `update book_covers set data = decode(repeat('ab', 307201), 'hex') where book_id = $1`,
+        [annaBook],
+      ),
+    ).rejects.toThrow(/book_covers_data_check/);
+  });
+
   it('un file una volta sola per studente', async () => {
     await expect(insertBook(anna, 'a'.repeat(64))).rejects.toThrow(/books_user_fingerprint_key/);
   });

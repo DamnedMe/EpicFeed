@@ -3,14 +3,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import {
-  MAX_CHAPTER_CHARS,
-  chaptersFromOutline,
-  detectFormat,
-  fingerprintOf,
-  guessLanguage,
-  openBookFile,
-} from './book-file.js';
+import { guessLanguage } from '@epicfeed/library';
+import { MAX_CHAPTER_CHARS, detectFormat, fingerprintOf, openBookFile } from './book-file.js';
 
 const fixture = (name: string) =>
   fileURLToPath(new URL(`../../test/fixtures/${name}`, import.meta.url));
@@ -38,8 +32,7 @@ describe('openBookFile con un PDF', () => {
     expect(chapter.text).not.toContain('[p. 3]');
     expect(guessLanguage(await book.sample())).toBe('en');
     const cover = await book.cover();
-    expect(cover?.type).toBe('jpg');
-    expect(cover?.data.subarray(0, 2)).toEqual(Buffer.from([0xff, 0xd8]));
+    expect(cover?.subarray(0, 3)).toEqual(Buffer.from([0xff, 0xd8, 0xff]));
   });
 
   it('senza segnalibri restituisce la prima riga di ogni pagina', async () => {
@@ -86,7 +79,11 @@ describe('openBookFile con un EPUB', () => {
       expect(first.text).not.toContain('x()');
       expect(first.text).not.toContain('Dijkstra');
       expect(await book.sample()).toContain('Dijkstra');
-      expect((await book.cover())?.type).toBe(name === 'book-epub3.epub' ? 'png' : 'jpg');
+      // EPUB 3: PNG vero ridisegnato in JPEG; EPUB 2: immagine finta, quindi nessuna copertina.
+      const cover = await book.cover();
+      if (name === 'book-epub3.epub')
+        expect(cover?.subarray(0, 3)).toEqual(Buffer.from([0xff, 0xd8, 0xff]));
+      else expect(cover).toBeNull();
       await expect(book.readChapter({ href: 'OEBPS/altro.xhtml' })).rejects.toThrow(/cambiato/);
     },
   );
@@ -122,31 +119,6 @@ describe('funzioni di supporto', () => {
     expect(fingerprintOf(Buffer.from('abc'))).toBe(
       'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad',
     );
-  });
-
-  it('ricava i capitoli dai segnalibri', () => {
-    expect(
-      chaptersFromOutline(
-        [
-          { title: 'A', page: 3 },
-          { title: 'B', page: 3 },
-          { title: 'C', page: 9 },
-        ],
-        20,
-      ),
-    ).toEqual([
-      { position: 0, title: 'A', pageStart: 3, pageEnd: 3, included: true },
-      { position: 1, title: 'B', pageStart: 3, pageEnd: 8, included: true },
-      { position: 2, title: 'C', pageStart: 9, pageEnd: 20, included: true },
-    ]);
-  });
-
-  it('indovina la lingua', () => {
-    expect(guessLanguage('Il nodo della lista che non ha un successivo è per questo la coda')).toBe(
-      'it',
-    );
-    expect(guessLanguage('Der Baum ist nicht leer und die Wurzel hat ein Kind')).toBe('de');
-    expect(guessLanguage('12345')).toBe('en');
   });
 
   it('taglia i capitoli troppo lunghi', () => {
