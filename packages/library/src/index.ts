@@ -4,3 +4,6 @@
  */
 export * from './domain/book.js';
 export * from './domain/cover.js';
+export * from './domain/chapter-feed.js';
+export * from './application/books.js';
+export * from './contracts/books.js';

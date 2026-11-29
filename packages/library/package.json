@@ -26,6 +26,7 @@
   },
   "dependencies": {
     "@epicfeed/db": "workspace:*",
+    "@epicfeed/feed": "workspace:*",
     "@epicfeed/shared": "workspace:*",
     "drizzle-orm": "0.45.4",
     "zod": "4.6.6"

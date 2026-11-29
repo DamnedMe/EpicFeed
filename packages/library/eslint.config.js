@@ -5,5 +5,5 @@ import { createConfig } from '@epicfeed/config/eslint';
 /** Confini del pacchetto `library` (ADR 0019). */
 export default createConfig({
   tsconfigRootDir: import.meta.dirname,
-  extra: featureBoundaries(),
+  extra: featureBoundaries({ dependsOn: ['feed'] }),
 });

@@ -541,6 +541,9 @@ importers:
       '@epicfeed/db':
         specifier: workspace:*
         version: link:../db
+      '@epicfeed/feed':
+        specifier: workspace:*
+        version: link:../feed
       '@epicfeed/shared':
         specifier: workspace:*
         version: link:../shared
