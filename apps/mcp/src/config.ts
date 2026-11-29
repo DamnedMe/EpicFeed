@@ -66,6 +66,11 @@ function missingTokenApi(): GenerationApi {
     reportError: fail,
     listPendingQuestions: fail,
     answerQuestion: fail,
+    createBook: fail,
+    listBooksToProcess: fail,
+    readBook: fail,
+    saveChapterFeed: fail,
+    reportChapterError: fail,
   };
 }
 

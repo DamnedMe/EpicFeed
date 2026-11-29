@@ -30,7 +30,8 @@ export const MAX_IMAGES_PER_LESSON = 8;
 export const IMAGE_WIDTH = 1280;
 
 type PdfJs = typeof PdfJsModule;
-type PdfDocument = Awaited<ReturnType<PdfJs['getDocument']>['promise']>;
+/** Documento PDF aperto con pdf.js. */
+export type PdfDocument = Awaited<ReturnType<PdfJs['getDocument']>['promise']>;
 let pdfjs: Promise<PdfJs> | undefined;
 
 /** Carica pdf.js una volta sola, solo quando servono le slide. */
@@ -129,8 +130,13 @@ function pdfJsAssets(): (folder: string) => string {
 
 /**
  * Apre un PDF ed esegue il lavoro, poi libera sempre le risorse di pdf.js.
+ * Usato anche dai libri in PDF (M7).
+ *
+ * @param data - Contenuto del PDF.
+ * @param work - Lavoro sul documento aperto.
+ * @returns Il risultato del lavoro.
  */
-async function withDocument<T>(
+export async function withDocument<T>(
   data: Uint8Array,
   work: (doc: PdfDocument) => Promise<T>,
 ): Promise<T> {

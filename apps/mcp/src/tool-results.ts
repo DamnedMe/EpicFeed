@@ -30,7 +30,7 @@ export function issuesResult(
 ): CallToolResult {
   const list = issues.map((issue) => `- ${issue.path}: ${issue.message}`).join('\n');
   const what =
-    tool === 'salva_feed_lezione'
+    tool === 'salva_feed_lezione' || tool === 'salva_feed_capitolo'
       ? 'Il feed'
       : tool === 'salva_correzione'
         ? 'La correzione'
@@ -69,9 +69,11 @@ export async function withErrors(
       const reread =
         tool === 'salva_feed_lezione'
           ? ' Chiama di nuovo leggi_lezione e rigenera il feed dalle fonti aggiornate.'
-          : tool === 'completa_segnalazione'
-            ? ' Passa alla segnalazione successiva: chiama di nuovo segnalazioni_in_attesa.'
-            : ' Chiama di nuovo leggi_lezione_esame e riscrivi il pacchetto sul feed aggiornato.';
+          : tool === 'salva_feed_capitolo'
+            ? ' Chiama di nuovo leggi_capitolo: la modalità del libro è cambiata.'
+            : tool === 'completa_segnalazione'
+              ? ' Passa alla segnalazione successiva: chiama di nuovo segnalazioni_in_attesa.'
+              : ' Chiama di nuovo leggi_lezione_esame e riscrivi il pacchetto sul feed aggiornato.';
       const hint =
         error.code === 'UNAUTHORIZED'
           ? ' Crea un nuovo token nella pagina Claude Desktop di EpicFeed e incollalo nelle impostazioni dell’estensione.'

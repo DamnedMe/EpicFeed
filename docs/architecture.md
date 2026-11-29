@@ -132,7 +132,7 @@ Gerarchia delle fonti ([ADR 0006](decisions/0006-subtitles-as-secondary-source.m
 
 [ADR 0005](decisions/0005-books-section.md).
 - L'utente carica un PDF o un EPUB senza DRM e sceglie la modalità: *Studiare* (clip, quiz, ripasso) o *Solo leggere* (passaggi chiave). La modalità si può cambiare dopo.
-- La trasformazione avviene via MCP da Claude Desktop sul PC: `importa_libro` legge il file in locale ed estrae capitoli e copertina, Claude genera il feed un capitolo alla volta, `salva_feed_capitolo` lo invia all'API e `stato_elaborazione` mostra l'avanzamento. Il file originale non lascia il PC.
+- La trasformazione avviene via MCP da Claude Desktop sul PC: `importa_libro` legge il file in locale ed estrae capitoli e copertina, Claude genera il feed un capitolo alla volta, `salva_feed_capitolo` lo invia all'API e restituisce l'avanzamento del libro. Il file originale non lascia il PC.
 - Il feed generato è salvato in un'area **privata** del server (RLS: solo il proprietario). Nessuna condivisione né deduplica.
 - Copertina dai metadati EPUB o dalla prima pagina del PDF, altrimenti generata; sostituibile.
 - Fuori dalla prima versione: OCR per PDF scansionati, caricamento direttamente dall'app.
