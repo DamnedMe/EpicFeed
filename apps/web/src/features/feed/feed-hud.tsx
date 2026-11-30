@@ -43,7 +43,7 @@ export function FeedHud({
         type="button"
         className="ef-chip"
         onClick={onChapters}
-        aria-label="Scegli capitolo o lezione"
+        aria-label={`${title}: scegli capitolo o lezione`}
       >
         <span>{title}</span>
         <Icon name="chevron" />
@@ -73,7 +73,7 @@ export function FeedHud({
         type="button"
         className="ef-lang"
         onClick={onLanguage}
-        aria-label="Cambia lingua della scheda"
+        aria-label={`${language.toUpperCase()}: cambia lingua della scheda`}
       >
         {language.toUpperCase()}
       </button>

@@ -1,3 +1,4 @@
+import { optionOrder } from './option-order';
 import type { FeedEntry } from './model';
 import type { QuizAnswer } from './quiz-slide';
 
@@ -52,8 +53,9 @@ export function feedKeyAction(
   if (entry.type === 'quiz' && !answered) {
     const quiz = entry.quiz;
     if (quiz.kind === 'multiple_choice' && /^[1-9]$/.test(name)) {
-      const index = Number(name) - 1;
-      return index < quiz.options.it.length ? { type: 'answer', answer: index } : null;
+      // Il numero è la posizione sullo schermo: le opzioni sono mescolate (`optionOrder`).
+      const index = optionOrder(entry.key, quiz.options.it.length)[Number(name) - 1];
+      return index === undefined ? null : { type: 'answer', answer: index };
     }
     if (quiz.kind === 'true_false' && (name === 'arrowright' || name === 'arrowleft')) {
       return { type: 'answer', answer: name === 'arrowright' };

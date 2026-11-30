@@ -15,9 +15,9 @@ export default async function BookPage({ params }: { params: Promise<{ id: strin
   const bookId = z.uuid().safeParse(id);
   if (!bookId.success) notFound();
   return (
-    <div className="ef-page">
+    <main className="ef-page">
       <BookDetailView bookId={bookId.data.toLowerCase()} />
       <AppNav active="library" />
-    </div>
+    </main>
   );
 }

@@ -140,8 +140,10 @@
 .ef-key-input button {
   border: 0;
   background: none;
-  color: var(--sf-accent-text);
-  font: 600 12px var(--sf-font-body);
+  color: var(--sf-text);
+  font: 600 13px var(--sf-font-body);
+  text-decoration: underline;
+  text-underline-offset: 3px;
   cursor: pointer;
 }
 .ef-key-actions {

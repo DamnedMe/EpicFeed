@@ -18,7 +18,7 @@ export default async function ProfilePage() {
   const user = await requireUser();
   const appearance = await readAppearance();
   return (
-    <div className="ef-page">
+    <main className="ef-page">
       <header className="flex items-baseline justify-between gap-4">
         <h1 className="font-display text-3xl font-bold tracking-tight">Io</h1>
         <span className="truncate font-mono text-xs text-muted">{user.email}</span>
@@ -44,6 +44,6 @@ export default async function ProfilePage() {
         </button>
       </form>
       <AppNav active="profile" />
-    </div>
+    </main>
   );
 }

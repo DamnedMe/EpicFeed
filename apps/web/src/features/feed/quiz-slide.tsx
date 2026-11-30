@@ -3,6 +3,7 @@
 import type { StudyLanguage } from '@epicfeed/feed';
 import { POINTS } from '@epicfeed/feed';
 import { useEffect, useRef, useState } from 'react';
+import { optionOrder } from './option-order';
 import { CARD_COPY } from './copy';
 import { Hint } from './hint';
 import { swipeAnswer } from './gestures';
@@ -85,7 +86,8 @@ function MultipleChoice({ entry, language, answer, onAnswer }: QuizSlideProps) {
   return (
     <>
       <div className="ef-opts">
-        {quiz.options[language].map((option, index) => {
+        {optionOrder(entry.key, quiz.options[language].length).map((index, position) => {
+          const option = quiz.options[language][index] ?? '';
           const isCorrect = index === quiz.correctIndex;
           const mine = answer === index;
           return (
@@ -98,7 +100,7 @@ function MultipleChoice({ entry, language, answer, onAnswer }: QuizSlideProps) {
                 onAnswer(index, isCorrect);
               }}
             >
-              <span className="l">{String.fromCharCode(65 + index)}</span>
+              <span className="l">{String.fromCharCode(65 + position)}</span>
               <span>{option}</span>
               <span className="r">
                 {answered && isCorrect ? `✓ ${copy.correct}` : answered && mine ? copy.yours : ''}

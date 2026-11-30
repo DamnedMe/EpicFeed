@@ -29,7 +29,7 @@ export function ReviewPage({ syncKey }: { syncKey: boolean }) {
 /** Pagina *Io* con i dati che metterebbe il server. */
 export function ProfilePage() {
   return (
-    <div className="ef-page">
+    <main className="ef-page">
       <header className="flex items-baseline justify-between gap-4">
         <h1 className="font-display text-3xl font-bold tracking-tight">Io</h1>
         <span className="truncate font-mono text-xs text-muted">studente@example.com</span>
@@ -42,40 +42,40 @@ export function ProfilePage() {
         </div>
       </section>
       <AppNav active="profile" />
-    </div>
+    </main>
   );
 }
 
 /** *Io › Assistente*: la chiave API dello studente. */
 export function AssistantPage() {
   return (
-    <div className="ef-page">
+    <main className="ef-page">
       <header className="flex flex-col gap-1">
         <h1 className="font-display text-3xl font-bold tracking-tight">Assistente</h1>
       </header>
       <AssistantSettingsPanel />
       <AppNav active="profile" />
-    </div>
+    </main>
   );
 }
 
 /** Tab *Libri*, come `src/app/library/page.tsx`. */
 export function LibraryPage() {
   return (
-    <div className="ef-page">
+    <main className="ef-page">
       <LibraryApp />
       <AppNav active="library" />
-    </div>
+    </main>
   );
 }
 
 /** Scheda di un libro, come `src/app/library/[id]/page.tsx`. */
 export function BookPage({ bookId }: { bookId: string }) {
   return (
-    <div className="ef-page">
+    <main className="ef-page">
       <BookDetailView bookId={bookId} />
       <AppNav active="library" />
-    </div>
+    </main>
   );
 }
 

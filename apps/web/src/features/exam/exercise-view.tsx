@@ -196,7 +196,7 @@ export function ExerciseView({
               <button
                 type="button"
                 className="ef-lang"
-                aria-label="Lingua dei suggerimenti"
+                aria-label={`${prefs.hintLanguage.toUpperCase()}: lingua dei suggerimenti`}
                 onClick={() => {
                   examPrefs.set({ hintLanguage: prefs.hintLanguage === 'it' ? 'en' : 'it' });
                 }}

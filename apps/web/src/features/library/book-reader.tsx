@@ -409,7 +409,11 @@ export function BookReader({
   const reader = (
     <>
       <header className="ef-reader-top">
-        <Link href={`/library/${bookId}`} className="ef-reader-book" aria-label="Torna al libro">
+        <Link
+          href={`/library/${bookId}`}
+          className="ef-reader-book"
+          aria-label={`${book.title}: torna al libro`}
+        >
           <BookCover title={book.title} format={book.format} src={coverUrl(book)} size="tiny" />
           <span>
             <strong>{book.title}</strong>
@@ -419,7 +423,7 @@ export function BookReader({
         <button
           type="button"
           className="ef-reader-lang"
-          aria-label={studyLanguage === 'it' ? 'Passa all’inglese' : 'Passa all’italiano'}
+          aria-label={`${studyLanguage.toUpperCase()}: ${studyLanguage === 'it' ? 'passa all’inglese' : 'passa all’italiano'}`}
           onClick={() => {
             setLanguage(studyLanguage === 'it' ? 'en' : 'it');
           }}

@@ -1,5 +1,6 @@
 'use client';
 
+import { optionOrder } from '../feed/option-order';
 import { drawRandom, MODULE_QUIZ_SIZE } from '@epicfeed/exam';
 import { gradeFromAnswer } from '@epicfeed/review';
 import { useState } from 'react';
@@ -137,7 +138,8 @@ export function ModuleQuiz({
         {question.question}
       </h2>
       <div className="ef-opts" role="group" aria-label="Risposte" lang="en">
-        {question.options.map((option, i) => {
+        {optionOrder(question.key, question.options.length).map((i, position) => {
+          const option = question.options[i] ?? '';
           const ok = answered && i === question.correctIndex;
           const mine = picked === i;
           return (
@@ -151,7 +153,7 @@ export function ModuleQuiz({
                 choose(i);
               }}
             >
-              <span className="l">{LETTERS[i] ?? i + 1}</span>
+              <span className="l">{LETTERS[position] ?? position + 1}</span>
               <span>{option}</span>
               <span className="r">{ok ? 'Correct' : mine ? 'Your answer' : ''}</span>
             </button>

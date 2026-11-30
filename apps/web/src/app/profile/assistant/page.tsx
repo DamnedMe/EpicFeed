@@ -11,7 +11,7 @@ export const dynamic = 'force-dynamic';
 export default async function AssistantPage() {
   await requireUser();
   return (
-    <div className="ef-page">
+    <main className="ef-page">
       <header className="flex flex-col gap-1">
         <Link href="/profile" className="font-mono text-xs text-muted">
           ← Io
@@ -26,6 +26,6 @@ export default async function AssistantPage() {
       </header>
       <AssistantSettingsPanel />
       <AppNav active="profile" />
-    </div>
+    </main>
   );
 }

@@ -45,6 +45,8 @@ I tasti prendono il posto dei gesti: **↓**/**J** e **↑**/**K** per le schede
 
 Anche le altre sezioni (Lezioni, Ripasso, Libri, Io, e le pagine Estensione e Claude Desktop) usano la barra in alto al posto di quella in basso, con il contenuto più largo; in *Io* la riga *Rivedi i tasti* riapre l'elenco dei tasti. Il lettore dei libri ha lo stesso schema: vedi [Libri](library.md#dal-computer-m9).
 
+Nelle domande a scelta multipla le opzioni compaiono in un ordine mescolato, sempre uguale per la stessa domanda: la risposta giusta non sta più quasi sempre nella stessa posizione. Le lettere che vedi sono quelle che legge anche *Chiedi a Claude*.
+
 ## Foglio delle azioni
 - **Salva** / **Rimuovi dai salvati**;
 - **Ascolta**: la voce del dispositivo legge tutta la scheda nella sua lingua; si ferma cambiando scheda;

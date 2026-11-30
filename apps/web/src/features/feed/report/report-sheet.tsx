@@ -1,5 +1,6 @@
 'use client';
 
+import { optionOrder } from '../option-order';
 import type {
   AnswerFix,
   CorrectionDraft,
@@ -260,11 +261,15 @@ export function ReportSheet({ entry, language, beat, subject, onSave, onClose }:
           <fieldset className="ef-report-answers">
             <legend>Qual è la risposta giusta?</legend>
             {(quiz.kind === 'multiple_choice'
-              ? quiz.options[language]
-              : language === 'it'
-                ? ['Falso', 'Vero']
-                : ['False', 'True']
-            ).map((option, index) => (
+              ? // Stesso ordine della domanda sullo schermo; l'indice resta quello originale.
+                optionOrder(entry.key, quiz.options[language].length).map(
+                  (index) => [quiz.options[language][index] ?? '', index] as const,
+                )
+              : ([
+                  [language === 'it' ? 'Falso' : 'False', 0],
+                  [language === 'it' ? 'Vero' : 'True', 1],
+                ] as const)
+            ).map(([option, index]) => (
               <button
                 key={option + String(index)}
                 type="button"

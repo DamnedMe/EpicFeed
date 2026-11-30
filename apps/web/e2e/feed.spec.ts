@@ -95,7 +95,7 @@ test('tieni premuto apre le azioni con il minuto sul portale', async ({ page }) 
   await expect(portal).toHaveAttribute('rel', 'noopener noreferrer');
   await sheet.getByRole('button', { name: 'Leggi in inglese' }).click();
   await expect(slide(page).getByRole('heading', { name: 'What a linked list is' })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Cambia lingua della scheda' })).toHaveText('EN');
+  await expect(page.getByRole('button', { name: /cambia lingua della scheda/ })).toHaveText('EN');
 });
 
 test('Segnala errore corregge la frase e la scheda lo mostra', async ({ page }) => {
@@ -269,7 +269,7 @@ test('vero o falso con lo swipe', async ({ page }) => {
 
 test('Capitolo salta a una lezione e segnala quelle da generare', async ({ page }) => {
   await open(page);
-  await page.getByRole('button', { name: 'Scegli capitolo o lezione' }).click();
+  await page.getByRole('button', { name: /scegli capitolo o lezione/ }).click();
   const sheet = page.getByRole('dialog', { name: 'Data Structures and Algorithms' });
   await expect(sheet.getByRole('button', { name: /Binary trees/ })).toBeDisabled();
   await expect(sheet.getByRole('button', { name: /Linked Lists/ })).toHaveAttribute(
