@@ -16,7 +16,7 @@ import { defineConfig } from 'wxt';
  * token anche con l'estensione caricata "non pacchettizzata". È pubblica per
  * natura: la chiave privata non serve e non esiste nella repo.
  */
-const appOrigin = process.env.WXT_APP_ORIGIN ?? 'https://study-feed.vercel.app';
+const appOrigin = process.env.WXT_APP_ORIGIN ?? 'https://study-feed-steel.vercel.app';
 
 export default defineConfig({
   srcDir: 'src',

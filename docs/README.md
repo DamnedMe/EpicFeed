@@ -19,6 +19,7 @@
 | [technical/generation.md](technical/generation.md) | Generazione di schede e quiz via MCP: feed bilingue, controlli, allineamento al minuto (versione 2 da M3) |
 | [technical/import.md](technical/import.md) | Import delle lezioni: estensione, corrispondenza portale → catalogo, token, API |
 | [technical/web.md](technical/web.md) | Web app: pagine, accesso, sicurezza, feed di studio, ripasso, variabili d'ambiente, messa online |
+| [technical/security.md](technical/security.md) | Sicurezza: superficie, difese nel browser, estensione e MCP, esito dell'audit di M8 |
 | [technical/design-tokens.md](technical/design-tokens.md) | Token del design system: CSS, Tailwind, temi e accenti, test di contrasto |
 | [portal-usage.md](portal-usage.md) | Vincoli d'uso del portale Epicode (la ricognizione tecnica è una nota riservata in `private/`, fuori da git) |
 

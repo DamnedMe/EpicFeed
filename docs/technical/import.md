@@ -63,7 +63,7 @@ L'ID dell'estensione è fisso (`bchcghaegcogobjapblaanbpnkpkihdd`) grazie alla c
 ```bash
 WXT_APP_ORIGIN=https://<indirizzo-della-web-app> pnpm --filter @epicfeed/extension build
 ```
-Poi in Chrome: `chrome://extensions` → *Modalità sviluppatore* → *Carica estensione non pacchettizzata* → cartella `apps/extension/.output/chrome-mv3`. Senza `WXT_APP_ORIGIN` l'origine predefinita è `https://study-feed.vercel.app`; `http://localhost:3000` è ammessa solo con `wxt` in modalità sviluppo.
+Poi in Chrome: `chrome://extensions` → *Modalità sviluppatore* → *Carica estensione non pacchettizzata* → cartella `apps/extension/.output/chrome-mv3`. Senza `WXT_APP_ORIGIN` l'origine predefinita è `https://study-feed-steel.vercel.app`, l'indirizzo dell'app pubblicata; `http://localhost:3000` è ammessa solo con `wxt` in modalità sviluppo.
 
 ## Import di capitolo e corso
 Dal popup, oltre a *Importa la lezione*: **Importa il capitolo** (le lezioni del capitolo della lezione aperta) e **Importa tutto il corso**. Ogni pulsante mostra quante lezioni importerà e una stima della durata (`estimateMinutes`). Si propongono solo le lezioni con almeno un video o un testo; quelle già importate da questo browser si saltano, a meno di spuntare *Reimporta anche quelle già importate*.

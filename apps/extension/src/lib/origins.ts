@@ -1,6 +1,6 @@
 /** Origine della web app di produzione (impostabile al build con `WXT_APP_ORIGIN`). */
 export const APP_ORIGIN: string =
-  (import.meta.env.WXT_APP_ORIGIN as string | undefined) ?? 'https://study-feed.vercel.app';
+  (import.meta.env.WXT_APP_ORIGIN as string | undefined) ?? 'https://study-feed-steel.vercel.app';
 
 /**
  * Origini da cui l'estensione accetta il collegamento e verso cui invia gli
