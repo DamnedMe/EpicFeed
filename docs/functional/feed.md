@@ -6,7 +6,7 @@ Il feed è la home dell'app: si apre su `/` e porta la materia sul telefono una 
 Una schermata spiega i quattro gesti con piccole animazioni e si chiude con **Ho capito, iniziamo**. Si rivede dal foglio delle azioni (*Rivedi i gesti*) o da **Io**.
 
 ## Cosa si vede
-- In alto: il **capitolo e la lezione** (un tocco apre l'elenco per saltare altrove), i **punti** della sessione, la **serie** di risposte giuste (si accende da 2 in su), l'**anello dei 5 minuti** e il pulsante **IT/EN** della scheda.
+- In alto: il **capitolo e la lezione** (un tocco apre l'indice: ogni lezione riprende da dove la si era lasciata, con *Da capo* per ricominciarla; in cima *Torna dov'ero rimasto* riporta al punto più avanti raggiunto nel feed, e dopo un salto indietro lo stesso pulsante compare anche sopra la scheda finché non lo si raggiunge), i **punti** della sessione, la **serie** di risposte giuste (si accende da 2 in su), l'**anello dei 5 minuti** e il pulsante **IT/EN** della scheda.
 - Sotto, la **barra delle battute**: un trattino per ogni battuta della scheda, come nelle storie dei social.
 - In basso, la barra **Feed · Ripasso · Libri · Io**, solo con icone (i nomi restano per i lettori di schermo; Libri è *in arrivo* e spento; Ripasso contiene anche l'Esame, vedi [review.md](review.md)).
 
@@ -96,7 +96,7 @@ Le schede partono nella **lingua di studio** e le domande nella **lingua delle d
 - **Aspetto**: tema scuro, chiaro o automatico e uno dei 5 accenti; valgono subito e restano per le visite successive.
 - **Studio**: lingua di studio, lingua delle domande, punti e serie, vibrazione, animazioni (si spengono da sole se il sistema chiede di ridurle), avanzamento automatico alla velocità di lettura, *Rivedi i gesti*.
 - **I tuoi dati sul dispositivo**: *Salvati* (un tocco riapre il feed su quella scheda), *Le mie segnalazioni*, punti totali, serie migliore, sessioni completate.
-- **Contenuti**: Le mie lezioni, Estensione, Claude Desktop. In fondo, *Esci*.
+- **Contenuti**: Le mie lezioni, Estensione, Claude Desktop. In cima, *Verifica aggiornamenti* scarica l'ultima versione dell'app e la ricarica (utile quando l'app installata sul telefono resta sulla versione precedente). *Studio › Disposizione* ha il testo sopra e le tre scelte sotto. *Esci da EpicFeed* è l'ultima voce di *Account*, sotto *Elimina account*.
 
 ## Cosa resta sul telefono
 Punti, serie, schede salvate, posizione nel feed, preferenze e la copia della materia restano **solo su questo dispositivo** ([ADR 0003](../decisions/0003-results-on-device.md)); tema e accento stanno in un cookie per colorare la pagina già al primo caricamento. Il feed riparte dall'ultima scheda vista (anche quella aperta da *Salvati*), anche dopo essere passati da *Io* o aver chiuso l'app. Si apre subito dalla copia salvata, senza aspettare la rete; intanto controlla se ci sono lezioni nuove o aggiornate e, se ci sono, le aggiunge restando sulla stessa scheda. Se la connessione manca, il feed usa la copia salvata e lo dice in alto.

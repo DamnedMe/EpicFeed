@@ -4,6 +4,7 @@ import type { StudyLanguage } from '@epicfeed/feed';
 import { POINTS } from '@epicfeed/feed';
 import { useEffect, useRef, useState } from 'react';
 import { optionOrder } from './option-order';
+import { useSmoothStage } from './use-smooth-stage';
 import { CARD_COPY } from './copy';
 import { Hint } from './hint';
 import { swipeAnswer } from './gestures';
@@ -70,7 +71,7 @@ function useLongPress(onLongPress: (() => void) | undefined) {
 /** Spiegazione dopo la risposta. */
 function Feedback({ correct, lead, text }: { correct: boolean; lead: string; text: string }) {
   return (
-    <div className={`ef-fb ${correct ? 'good' : ''}`} role="status">
+    <div className={`ef-fb ef-enter ${correct ? 'good' : ''}`} role="status">
       <b>{lead}</b>
       {text}
     </div>
@@ -218,8 +219,10 @@ export function QuizSlide(props: QuizSlideProps) {
   const isTrueFalse = props.entry.quiz.kind === 'true_false';
   const batch = props.entry.batch;
   const press = useLongPress(props.onActions);
+  const stageRef = useRef<HTMLDivElement>(null);
+  useSmoothStage(stageRef);
   return (
-    <div className="ef-stage" {...press}>
+    <div ref={stageRef} className="ef-stage" {...press}>
       <div className="ef-tag">
         <span className="k">{isTrueFalse ? copy.trueFalse : copy.check}</span>
         {batch.size > 1 ? (

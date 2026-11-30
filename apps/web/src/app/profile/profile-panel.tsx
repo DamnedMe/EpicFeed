@@ -174,7 +174,7 @@ export function ProfilePanel({ theme, accent }: { theme: ThemePreference; accent
               />
             </div>
           ))}
-          <div className="ef-toggle">
+          <div className="ef-toggle ef-toggle-stack">
             <span>
               Disposizione
               <small>Desktop: pannelli ai lati e tasti al posto dei gesti</small>

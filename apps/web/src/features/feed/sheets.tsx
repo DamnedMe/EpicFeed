@@ -175,42 +175,111 @@ export function ActionSheet(props: {
   );
 }
 
-/** Elenco *Capitolo*: salta a un capitolo o a una lezione della materia. */
+/** Punto del feed a cui tornare con *Torna dov'ero rimasto*. */
+export interface ReturnPoint {
+  readonly index: number;
+  readonly lessonTitle: string;
+  /** Posizione nella lezione, da 1. */
+  readonly position: number;
+  readonly total: number;
+}
+
+/**
+ * Indice della materia: capitoli e lezioni. Toccando una lezione si riprende
+ * da dove la si era lasciata (o dall'inizio, se mai aperta); *Da capo* la
+ * ricomincia. In cima, *Torna dov'ero rimasto* riporta al punto più avanti
+ * raggiunto nel feed. All'apertura la lezione corrente è già in vista.
+ */
 export function ChapterSheet({
   subjectTitle,
   chapters,
   currentLessonId,
+  returnPoint,
   onJump,
   onClose,
 }: {
   subjectTitle: string;
   chapters: readonly ChapterIndex[];
   currentLessonId: string | null;
+  /** Punto più avanti raggiunto, se diverso da quello in vista. */
+  returnPoint: ReturnPoint | null;
   onJump: (index: number) => void;
   onClose: () => void;
 }) {
+  const listRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    listRef.current?.querySelector('[aria-current="true"]')?.scrollIntoView({ block: 'center' });
+  }, []);
   return (
     <Sheet title={subjectTitle} subtitle="Salta a un capitolo o a una lezione" onClose={onClose}>
-      {chapters.map((chapter) => (
-        <section key={chapter.title}>
-          <h3 className="ef-chapter">{chapter.title}</h3>
-          {chapter.lessons.map((lesson) => (
-            <button
-              key={lesson.lessonId}
-              type="button"
-              className={`ef-lesson ${lesson.lessonId === currentLessonId ? 'current' : ''}`}
-              disabled={lesson.start === null}
-              aria-current={lesson.lessonId === currentLessonId ? 'true' : undefined}
-              onClick={() => {
-                if (lesson.start !== null) onJump(lesson.start);
-              }}
-            >
-              <span>{lesson.title}</span>
-              <small>{lesson.start === null ? 'da generare' : `${lesson.cards} schede`}</small>
-            </button>
-          ))}
-        </section>
-      ))}
+      <div ref={listRef}>
+        {returnPoint ? (
+          <button
+            type="button"
+            className="ef-return-row"
+            onClick={() => {
+              onJump(returnPoint.index);
+            }}
+          >
+            <Icon name="resume" />
+            <span>
+              Torna dov&apos;ero rimasto
+              <small>
+                {returnPoint.lessonTitle} · {returnPoint.position}/{returnPoint.total}
+              </small>
+            </span>
+          </button>
+        ) : null}
+        {chapters.map((chapter) => (
+          <section key={chapter.title}>
+            <h3 className="ef-chapter">{chapter.title}</h3>
+            {chapter.lessons.map((lesson) => {
+              const current = lesson.lessonId === currentLessonId;
+              const { start, resume } = lesson;
+              // Lezione lasciata a metà: si riprende da lì, con «Da capo» per ricominciare.
+              const restart = start !== null && resume !== null && resume > start ? start : null;
+              const status =
+                start === null
+                  ? 'da generare'
+                  : restart !== null && resume !== null
+                    ? `riprendi ${String(resume - start + 1)}/${String(lesson.entries)}`
+                    : `${String(lesson.cards)} schede`;
+              return (
+                <div
+                  key={lesson.lessonId}
+                  className={`ef-lesson ${current ? 'current' : ''}`}
+                  aria-current={current ? 'true' : undefined}
+                >
+                  <button
+                    type="button"
+                    className="ef-lesson-go"
+                    disabled={lesson.start === null}
+                    onClick={() => {
+                      const target = lesson.resume ?? lesson.start;
+                      if (target !== null) onJump(target);
+                    }}
+                  >
+                    <span>{lesson.title}</span>
+                    <small>{status}</small>
+                  </button>
+                  {restart !== null ? (
+                    <button
+                      type="button"
+                      className="ef-lesson-restart"
+                      aria-label={`${lesson.title}: da capo`}
+                      onClick={() => {
+                        onJump(restart);
+                      }}
+                    >
+                      Da capo
+                    </button>
+                  ) : null}
+                </div>
+              );
+            })}
+          </section>
+        ))}
+      </div>
     </Sheet>
   );
 }

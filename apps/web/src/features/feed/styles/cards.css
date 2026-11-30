@@ -283,12 +283,44 @@
   color: var(--sf-text-muted);
 }
 
-/* Centrato in verticale ma, se il contenuto è più alto dello schermo, scorre dall'inizio (con justify-content: center l'inizio verrebbe tagliato). */
-.ef-stage > :first-child,
-.ef-overlay > :first-child {
+/*
+ * Centrato in verticale ma, se il contenuto è più alto dello schermo, scorre
+ * dall'inizio (con justify-content: center l'inizio verrebbe tagliato). I
+ * margini automatici stanno su due pseudo-elementi, non sul primo e
+ * sull'ultimo figlio: un figlio nascosto (es. il suggerimento dei tasti sul
+ * telefono) annullerebbe il margine. Il margine negativo compensa il `gap`.
+ */
+.ef-stage::before,
+.ef-overlay::before {
+  content: '';
   margin-top: auto;
 }
-.ef-stage > :last-child,
-.ef-overlay > :last-child {
+.ef-stage::after,
+.ef-overlay::after {
+  content: '';
   margin-bottom: auto;
+}
+.ef-stage::before {
+  margin-bottom: -14px;
+}
+.ef-stage::after {
+  margin-top: -14px;
+}
+.ef-overlay::before {
+  margin-bottom: -18px;
+}
+.ef-overlay::after {
+  margin-top: -18px;
+}
+
+/* Ciò che compare sotto (una battuta, la spiegazione di una risposta) entra salendo. */
+.ef-steps li,
+.ef-enter {
+  animation: ef-rise 0.32s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+@keyframes ef-rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
 }

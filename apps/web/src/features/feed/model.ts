@@ -138,6 +138,62 @@ export interface ChapterLesson {
   /** Indice del primo elemento della lezione nel feed, `null` se non ancora generata. */
   readonly start: number | null;
   readonly cards: number;
+  /** Elementi della lezione nel feed (schede e domande). */
+  readonly entries: number;
+  /** Dove si era rimasti nella lezione (indice nel feed), `null` se non ancora aperta. */
+  readonly resume: number | null;
+}
+
+/**
+ * Avanzamento nel feed di una materia, sul dispositivo: l'ultimo elemento
+ * visto in ogni lezione e il punto più avanti raggiunto (per *Torna dov'ero
+ * rimasto* dopo un salto indietro dall'indice).
+ */
+export interface FeedProgress {
+  /** Chiave dell'elemento più avanti raggiunto. */
+  readonly furthest: string | null;
+  /** Per lezione, la chiave dell'ultimo elemento visto. */
+  readonly lessons: Readonly<Record<string, string>>;
+}
+
+/** Avanzamento di una materia mai aperta. */
+export const EMPTY_PROGRESS: FeedProgress = { furthest: null, lessons: {} };
+
+/**
+ * Indice di una chiave nel feed.
+ *
+ * @param entries - Elementi del feed.
+ * @param key - Chiave cercata.
+ * @returns L'indice, oppure `null` se la chiave non c'è (o è `null`).
+ */
+export function indexOfKey(entries: readonly FeedEntry[], key: string | null): number | null {
+  if (key === null) return null;
+  const index = entries.findIndex((entry) => entry.key === key);
+  return index < 0 ? null : index;
+}
+
+/**
+ * Aggiorna l'avanzamento quando si arriva a un elemento: diventa l'ultimo
+ * visto della sua lezione e, se è più avanti, il punto più avanti raggiunto.
+ *
+ * @param progress - Avanzamento attuale.
+ * @param entries - Elementi del feed.
+ * @param index - Elemento raggiunto.
+ * @returns Il nuovo avanzamento (lo stesso oggetto se non cambia nulla).
+ */
+export function advanceProgress(
+  progress: FeedProgress,
+  entries: readonly FeedEntry[],
+  index: number,
+): FeedProgress {
+  const entry = entries[index];
+  if (!entry) return progress;
+  const furthestIndex = indexOfKey(entries, progress.furthest);
+  const furthest = furthestIndex === null || index > furthestIndex ? entry.key : progress.furthest;
+  if (furthest === progress.furthest && progress.lessons[entry.lessonId] === entry.key) {
+    return progress;
+  }
+  return { furthest, lessons: { ...progress.lessons, [entry.lessonId]: entry.key } };
 }
 
 /** Capitolo nell'elenco *Capitolo*. */
@@ -148,24 +204,38 @@ export interface ChapterIndex {
 }
 
 /**
- * Indice per saltare a un capitolo o a una lezione.
+ * Indice per saltare a un capitolo o a una lezione, con il punto in cui si
+ * era rimasti in ogni lezione.
  *
  * @param feed - Materia scaricata.
  * @param entries - Elementi costruiti con {@link buildEntries}.
+ * @param progress - Avanzamento sul dispositivo.
  * @returns I capitoli in ordine, con le lezioni.
  */
-export function chapterIndex(feed: SubjectFeed, entries: readonly FeedEntry[]): ChapterIndex[] {
+export function chapterIndex(
+  feed: SubjectFeed,
+  entries: readonly FeedEntry[],
+  progress: FeedProgress = EMPTY_PROGRESS,
+): ChapterIndex[] {
   const firstByLesson = new Map<string, number>();
+  const countByLesson = new Map<string, number>();
   entries.forEach((entry, index) => {
     if (!firstByLesson.has(entry.lessonId)) firstByLesson.set(entry.lessonId, index);
+    countByLesson.set(entry.lessonId, (countByLesson.get(entry.lessonId) ?? 0) + 1);
   });
   return feed.chapters.map((chapter) => {
-    const lessons = chapter.lessons.map((lesson) => ({
-      lessonId: lesson.lessonId,
-      title: lesson.title,
-      start: firstByLesson.get(lesson.lessonId) ?? null,
-      cards: lesson.feed?.cards.length ?? 0,
-    }));
+    const lessons = chapter.lessons.map((lesson) => {
+      const resume = indexOfKey(entries, progress.lessons[lesson.lessonId] ?? null);
+      return {
+        lessonId: lesson.lessonId,
+        title: lesson.title,
+        start: firstByLesson.get(lesson.lessonId) ?? null,
+        cards: lesson.feed?.cards.length ?? 0,
+        entries: countByLesson.get(lesson.lessonId) ?? 0,
+        // Solo se l'elemento salvato è ancora di questa lezione (feed rigenerato).
+        resume: resume !== null && entries[resume]?.lessonId === lesson.lessonId ? resume : null,
+      };
+    });
     return {
       title: chapter.title,
       start: lessons.find((lesson) => lesson.start !== null)?.start ?? null,

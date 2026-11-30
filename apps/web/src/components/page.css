@@ -95,6 +95,21 @@
   padding: 6px 12px;
   min-width: 44px;
 }
+/* Controllo largo (Disposizione): testo sopra, scelte sotto a tutta larghezza. */
+.ef-toggle.ef-toggle-stack {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
+}
+.ef-toggle.ef-toggle-stack > .ef-seg {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+.ef-toggle.ef-toggle-stack > .ef-seg button {
+  padding: 9px 8px;
+  text-align: center;
+}
 .ef-toggle small {
   display: block;
   color: var(--sf-text-muted);
@@ -154,6 +169,37 @@
 .ef-row-link small {
   color: var(--sf-text-muted);
   font: 500 12px var(--sf-font-mono);
+}
+/* Riga con spiegazione sotto il titolo (Verifica aggiornamenti). */
+.ef-row-link > span {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.ef-row-link small.ef-row-note {
+  font-size: 12px;
+  font-family: inherit;
+  color: var(--sf-text-muted);
+}
+.ef-row-link:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+/* Voce di elenco dentro un form (Esci da EpicFeed): stessa riga delle altre. */
+.ef-row-form {
+  margin: 0;
+}
+.ef-row-form:last-child .ef-row-link {
+  border-bottom: 0;
+}
+.ef-row-form .ef-row-link {
+  width: 100%;
+  text-align: left;
+  cursor: pointer;
+}
+.ef-row-link.ef-accent-row,
+.ef-row-link.ef-accent-row small {
+  color: var(--sf-accent-text);
 }
 /* Azione irreversibile (Elimina account) */
 .ef-row-link.ef-danger {

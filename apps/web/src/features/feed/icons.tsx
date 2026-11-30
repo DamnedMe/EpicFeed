@@ -9,6 +9,12 @@ const paths = {
       <path d="M18.5 5.5a9 9 0 0 1 0 13" />
     </>
   ),
+  resume: (
+    <>
+      <path d="M9 14L4 9l5-5" />
+      <path d="M4 9h10a6 6 0 0 1 0 12h-3" />
+    </>
+  ),
   stop: <rect x="6" y="6" width="12" height="12" rx="2" />,
   play: <path d="M7 4l13 8-13 8z" />,
   ask: <path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z" />,

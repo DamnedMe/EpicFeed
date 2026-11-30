@@ -14,14 +14,14 @@ import type { Gesture } from './gestures';
 import { Icon, SavedMark } from './icons';
 import { preferences, savedCards, stats, useLocalValue } from './local-state';
 import type { CardEntry, FeedEntry, SubjectFeed } from './model';
-import { buildEntries, chapterIndex } from './model';
+import { advanceProgress, buildEntries, chapterIndex, EMPTY_PROGRESS, indexOfKey } from './model';
 import type { SessionSummary } from './overlays';
 import { GestureIntro, SessionEnd } from './overlays';
 import type { QuizAnswer } from './quiz-slide';
 import { QuizSlide } from './quiz-slide';
 import { AskSheet } from '../assistant/ask-sheet';
-import { ActionSheet, ChapterSheet } from './sheets';
-import { STORAGE_KEYS, writeValue } from './storage';
+import { ActionSheet, ChapterSheet, type ReturnPoint } from './sheets';
+import { progressSchema, readValue, STORAGE_KEYS, writeValue } from './storage';
 import { useProgressSync } from '@/features/review/sync/engine';
 import { FeedFallback } from './feed-fallback';
 import { FeedHud } from './feed-hud';
@@ -111,10 +111,45 @@ export function FeedApp({
   );
   const shownFeed = corrected?.feed ?? null;
   const entries = useMemo(() => (shownFeed ? buildEntries(shownFeed) : []), [shownFeed]);
-  const chapters = useMemo(
-    () => (shownFeed ? chapterIndex(shownFeed, entries) : []),
-    [shownFeed, entries],
+  /** Punto a cui tornare dopo un salto indietro dall'indice (pulsante sopra la barra). */
+  const [returnTo, setReturnTo] = useState<number | null>(null);
+
+  /** Avanzamento salvato sul dispositivo: ultimo elemento per lezione e punto più avanti. */
+  const readProgress = useCallback(
+    () =>
+      feed
+        ? readValue(STORAGE_KEYS.progress(feed.subjectId), progressSchema, EMPTY_PROGRESS)
+        : EMPTY_PROGRESS,
+    [feed],
   );
+  /** Registra l'arrivo a un elemento nell'avanzamento. */
+  const recordProgress = useCallback(
+    (index: number) => {
+      if (!feed) return;
+      const before = readProgress();
+      const after = advanceProgress(before, entries, index);
+      if (after !== before) writeValue(STORAGE_KEYS.progress(feed.subjectId), after);
+    },
+    [feed, entries, readProgress],
+  );
+  /** Indice e punto più avanti, letti solo quando l'indice si apre. */
+  const chapterSheet = useMemo(() => {
+    if (sheet !== 'chapters' || !shownFeed) return null;
+    const progress = readProgress();
+    const furthest = indexOfKey(entries, progress.furthest);
+    const target = furthest === null ? undefined : entries[furthest];
+    let returnPoint: ReturnPoint | null = null;
+    if (furthest !== null && target && furthest !== current) {
+      const inLesson = entries.filter((item) => item.lessonId === target.lessonId);
+      returnPoint = {
+        index: furthest,
+        lessonTitle: target.lessonTitle,
+        position: inLesson.indexOf(target) + 1,
+        total: inLesson.length,
+      };
+    }
+    return { chapters: chapterIndex(shownFeed, entries, progress), returnPoint, furthest };
+  }, [sheet, shownFeed, entries, readProgress, current]);
   const isCorrected = (item: FeedEntry) =>
     corrected?.corrected.has(
       correctedKey(item.lessonId, item.type === 'card' ? item.card.id : item.quiz.id),
@@ -135,7 +170,8 @@ export function FeedApp({
     if (!feed || !element || restoredFor.current === feed.version) return;
     restoredFor.current = feed.version;
     element.scrollTop = currentRef.current * element.clientHeight;
-  }, [feed, currentRef]);
+    recordProgress(currentRef.current);
+  }, [feed, currentRef, recordProgress]);
 
   // Anello dei 5 minuti: aggiornato dal client ogni pochi secondi.
   useEffect(() => {
@@ -177,6 +213,12 @@ export function FeedApp({
     [entries.length, prefs.animations],
   );
 
+  /** Salto lungo (indice, Torna dov'ero rimasto): niente animazione, si arriva subito. */
+  const jumpTo = (index: number) => {
+    const element = feedRef.current;
+    if (element) element.scrollTop = index * element.clientHeight;
+  };
+
   const onScroll = () => {
     cancelAnimationFrame(scrollFrame.current);
     scrollFrame.current = requestAnimationFrame(() => {
@@ -187,6 +229,8 @@ export function FeedApp({
       currentRef.current = index;
       setCurrent(index);
       writeValue(STORAGE_KEYS.position(feed.subjectId), entries[index].key);
+      recordProgress(index);
+      if (returnTo !== null && index >= returnTo) setReturnTo(null);
       stopSpeaking();
       setSession((previous) => ({ ...previous, seen: previous.seen + 1 }));
       if (!ended && Date.now() - session.startedAt >= SESSION_MS) {
@@ -645,16 +689,30 @@ export function FeedApp({
           {notice.text}
         </p>
       ) : null}
-      {sheet === 'chapters' ? (
+      {returnTo !== null && sheet === null && !ended ? (
+        <button
+          type="button"
+          className="ef-return-pill"
+          onClick={() => {
+            jumpTo(returnTo);
+            setReturnTo(null);
+          }}
+        >
+          <Icon name="resume" />
+          Torna dov&apos;ero rimasto
+        </button>
+      ) : null}
+      {chapterSheet ? (
         <ChapterSheet
           subjectTitle={feed.title}
-          chapters={chapters}
+          chapters={chapterSheet.chapters}
           currentLessonId={entry?.lessonId ?? null}
+          returnPoint={chapterSheet.returnPoint}
           onJump={(index) => {
             setSheet(null);
-            // Il salto è lungo: niente animazione, si arriva subito.
-            const element = feedRef.current;
-            if (element) element.scrollTop = index * element.clientHeight;
+            const { furthest } = chapterSheet;
+            setReturnTo(furthest !== null && index < furthest ? furthest : null);
+            jumpTo(index);
           }}
           onClose={() => {
             setSheet(null);
