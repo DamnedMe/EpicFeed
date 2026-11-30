@@ -118,7 +118,7 @@ export function ReviewApp({
   }
 
   return (
-    <div className="ef-page">
+    <main className="ef-page">
       <header className="ef-rv-head">
         <h1 className="font-display text-3xl font-bold tracking-tight">Ripasso</h1>
         {data.status === 'ready' && data.offline ? <span className="ef-hint">offline</span> : null}
@@ -128,7 +128,6 @@ export function ReviewApp({
           type="button"
           role="tab"
           aria-selected={section === 'review'}
-          aria-pressed={section === 'review'}
           onClick={() => {
             choose('review');
           }}
@@ -139,7 +138,6 @@ export function ReviewApp({
           type="button"
           role="tab"
           aria-selected={section === 'exam'}
-          aria-pressed={section === 'exam'}
           onClick={() => {
             choose('exam');
           }}
@@ -194,7 +192,7 @@ export function ReviewApp({
       )}
       {section === 'review' && syncKey ? <SyncPanel account={account} /> : null}
       <AppNav active="review" />
-    </div>
+    </main>
   );
 }
 

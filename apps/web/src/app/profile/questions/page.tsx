@@ -11,7 +11,7 @@ export const dynamic = 'force-dynamic';
 export default async function QuestionsPage() {
   await requireUser();
   return (
-    <div className="ef-page">
+    <main className="ef-page">
       <header className="flex flex-col gap-1">
         <Link href="/profile" className="font-mono text-xs text-muted">
           ← Io
@@ -24,6 +24,6 @@ export default async function QuestionsPage() {
       </header>
       <QuestionsList />
       <AppNav active="profile" />
-    </div>
+    </main>
   );
 }

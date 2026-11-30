@@ -1,3 +1,4 @@
+import { optionOrder } from '../feed/option-order';
 import type { StudyContext } from '@epicfeed/assistant';
 import type { FeedEntry, SubjectFeed } from '../feed/model';
 
@@ -31,22 +32,21 @@ export function entryContext(feed: SubjectFeed, entry: FeedEntry): StudyContext 
 
   if (entry.type === 'quiz') {
     const quiz = entry.quiz;
+    // Lettere nell'ordine dello schermo (`optionOrder`): lo studente parla di quelle.
+    const order =
+      quiz.kind === 'multiple_choice' ? optionOrder(entry.key, quiz.options.it.length) : [];
+    const letter = (index: number) => String.fromCharCode(65 + order.indexOf(index));
+    const listed = (options: readonly string[]) =>
+      order.map((index) => `${letter(index)}) ${options[index] ?? ''}`).join('\n');
     const options =
       quiz.kind === 'multiple_choice'
-        ? {
-            it: quiz.options.it
-              .map((option, i) => `${String.fromCharCode(65 + i)}) ${option}`)
-              .join('\n'),
-            en: quiz.options.en
-              .map((option, i) => `${String.fromCharCode(65 + i)}) ${option}`)
-              .join('\n'),
-          }
+        ? { it: listed(quiz.options.it), en: listed(quiz.options.en) }
         : { it: 'Vero o falso.', en: 'True or false.' };
     const solution =
       quiz.kind === 'multiple_choice'
         ? {
-            it: `Risposta giusta: ${String.fromCharCode(65 + quiz.correctIndex)}.`,
-            en: `Correct answer: ${String.fromCharCode(65 + quiz.correctIndex)}.`,
+            it: `Risposta giusta: ${letter(quiz.correctIndex)}.`,
+            en: `Correct answer: ${letter(quiz.correctIndex)}.`,
           }
         : {
             it: `Risposta giusta: ${quiz.answer ? 'vero' : 'falso'}.`,

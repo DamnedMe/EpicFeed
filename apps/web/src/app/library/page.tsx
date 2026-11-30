@@ -13,9 +13,9 @@ export const dynamic = 'force-dynamic';
 export default async function LibraryPage() {
   await requireUser();
   return (
-    <div className="ef-page">
+    <main className="ef-page">
       <LibraryApp />
       <AppNav active="library" />
-    </div>
+    </main>
   );
 }

@@ -160,7 +160,7 @@ export function ReviewSession({ catalog, plan, onFinish, onExit }: ReviewSession
         <button
           type="button"
           className="ef-lang"
-          aria-label={shown === 'it' ? 'Leggi in inglese' : 'Leggi in italiano'}
+          aria-label={`${shown.toUpperCase()}: ${shown === 'it' ? 'leggi in inglese' : 'leggi in italiano'}`}
           onClick={() => {
             setLanguage(shown === 'it' ? 'en' : 'it');
           }}
