@@ -5,6 +5,7 @@
  */
 import { ProfilePanel } from '@/app/profile/profile-panel';
 import { AppNav } from '@/components/app-nav';
+import { CheckUpdates } from '@/features/app-update/check-updates';
 import { DeleteAccount } from '@/features/account/delete-account';
 import { AssistantSettingsPanel } from '@/features/assistant/assistant-settings';
 import { FeedApp } from '@/features/feed/feed-app';
@@ -34,11 +35,21 @@ export function ProfilePage() {
         <h1 className="font-display text-3xl font-bold tracking-tight">Io</h1>
         <span className="truncate font-mono text-xs text-muted">studente@example.com</span>
       </header>
+      <div className="ef-panel">
+        <CheckUpdates />
+      </div>
       <ProfilePanel theme="dark" accent="racing-red" />
       <section className="ef-section" aria-labelledby="profile-account">
         <h2 id="profile-account">Account</h2>
         <div className="ef-panel">
           <DeleteAccount />
+          {/* Come nella pagina vera, senza l'azione del server. */}
+          <form className="ef-row-form">
+            <button type="button" className="ef-row-link ef-accent-row">
+              Esci da EpicFeed
+              <small>↪</small>
+            </button>
+          </form>
         </div>
       </section>
       <AppNav active="profile" />

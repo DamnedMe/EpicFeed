@@ -170,6 +170,21 @@
   color: var(--sf-text-muted);
   font: 500 12px var(--sf-font-mono);
 }
+/* Riga con spiegazione sotto il titolo (Verifica aggiornamenti). */
+.ef-row-link > span {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.ef-row-link small.ef-row-note {
+  font-size: 12px;
+  font-family: inherit;
+  color: var(--sf-text-muted);
+}
+.ef-row-link:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
 /* Voce di elenco dentro un form (Esci da EpicFeed): stessa riga delle altre. */
 .ef-row-form {
   margin: 0;

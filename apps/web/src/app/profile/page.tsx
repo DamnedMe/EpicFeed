@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { AppNav } from '@/components/app-nav';
+import { CheckUpdates } from '@/features/app-update/check-updates';
 import { DeleteAccount } from '@/features/account/delete-account';
 import { signOut } from '@/app/login/actions';
 import { readAppearance } from '@/server/appearance';
@@ -23,6 +24,9 @@ export default async function ProfilePage() {
         <h1 className="font-display text-3xl font-bold tracking-tight">Io</h1>
         <span className="truncate font-mono text-xs text-muted">{user.email}</span>
       </header>
+      <div className="ef-panel">
+        <CheckUpdates />
+      </div>
       <ProfilePanel theme={appearance['data-theme']} accent={appearance['data-accent']} />
       <section className="ef-section" aria-labelledby="profile-account">
         <h2 id="profile-account">Account</h2>

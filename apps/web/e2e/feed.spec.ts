@@ -841,3 +841,16 @@ test('Elimina account chiede conferma, poi pulisce il dispositivo', async ({ pag
   await expect(page).toHaveURL(/\/login\?avviso=eliminato$/);
   expect(await page.evaluate(() => localStorage.length)).toBe(0);
 });
+
+test('Io: Verifica aggiornamenti in cima ricarica la web app', async ({ page }) => {
+  await page.goto(`${ORIGIN}/profile`);
+  const check = page.getByRole('button', { name: /Verifica aggiornamenti/ });
+  await expect(check).toBeVisible();
+  const first = await page.locator('.ef-page .ef-panel').first().textContent();
+  expect(first).toContain('Verifica aggiornamenti');
+  await page.evaluate(() => {
+    (window as unknown as { marker: boolean }).marker = true;
+  });
+  await Promise.all([page.waitForEvent('load'), check.click()]);
+  expect(await page.evaluate(() => 'marker' in window)).toBe(false);
+});
