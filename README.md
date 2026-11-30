@@ -27,9 +27,9 @@
 </picture>
 
 > [!TIP]
-> 🏁 Ultimo traguardo: **M7 Libri** chiusa il 29/11: libreria personale di PDF ed EPUB (il file resta sul dispositivo), feed creato da Claude Desktop un capitolo alla volta, sempre in italiano e in inglese; lettore con idea, schede, domande e passaggi (*Pagina*, *Salva*, *Chiedi*, *Studia*); Ripasso con il filtro Epicode/Libri e punto di lettura sincronizzato cifrato.
+> 🏁 Ultimo traguardo: **M9 Modalità desktop** chiusa il 30/11: dal computer barra in alto, pannello della lezione o del libro a sinistra (richiudibile con `[`), scheda grande al centro, *Chiedi a Claude* (e la *Pagina* dei libri) a destra; tasti al posto dei gesti, scelta Auto/Telefono/Desktop in *Io*.
 >
-> 🛠️ Ora: **M8 Rifinitura** (audit di sicurezza e accedi con Google fatti; termini d'uso in revisione) e **M9 Modalità desktop**: feed e lettore dei libri su schermo grande con pannello a sinistra, Chiedi a Claude a destra e tasti; barra in alto in tutte le sezioni.
+> 🛠️ Ora: **M8 Rifinitura**: audit di sicurezza e accedi con Google fatti; termini d'uso e privacy in revisione.
 
 <!-- stato:fine -->
 
