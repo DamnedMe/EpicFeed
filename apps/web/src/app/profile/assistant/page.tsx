@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { BottomNav } from '@/components/bottom-nav';
+import { AppNav } from '@/components/app-nav';
 import { AssistantSettingsPanel } from '@/features/assistant/assistant-settings';
 import { requireUser } from '@/server/auth';
 
@@ -25,7 +25,7 @@ export default async function AssistantPage() {
         </p>
       </header>
       <AssistantSettingsPanel />
-      <BottomNav active="profile" />
+      <AppNav active="profile" />
     </div>
   );
 }

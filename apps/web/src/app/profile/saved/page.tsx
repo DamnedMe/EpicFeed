@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { BottomNav } from '@/components/bottom-nav';
+import { AppNav } from '@/components/app-nav';
 import { requireUser } from '@/server/auth';
 import { SavedList } from './saved-list';
 
@@ -19,7 +19,7 @@ export default async function SavedPage() {
         <h1 className="font-display text-3xl font-bold tracking-tight">Salvati</h1>
       </header>
       <SavedList />
-      <BottomNav active="profile" />
+      <AppNav active="profile" />
     </div>
   );
 }

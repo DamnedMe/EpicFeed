@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import * as z from 'zod';
-import { BottomNav } from '@/components/bottom-nav';
+import { AppNav } from '@/components/app-nav';
 import { BookDetailView } from '@/features/library/book-detail';
 import { requireUser } from '@/server/auth';
 
@@ -17,7 +17,7 @@ export default async function BookPage({ params }: { params: Promise<{ id: strin
   return (
     <div className="ef-page">
       <BookDetailView bookId={bookId.data.toLowerCase()} />
-      <BottomNav active="library" />
+      <AppNav active="library" />
     </div>
   );
 }

@@ -4,7 +4,7 @@
  * dal server e il browser la idrata.
  */
 import { ProfilePanel } from '@/app/profile/profile-panel';
-import { BottomNav } from '@/components/bottom-nav';
+import { AppNav } from '@/components/app-nav';
 import { AssistantSettingsPanel } from '@/features/assistant/assistant-settings';
 import { FeedApp } from '@/features/feed/feed-app';
 import { BookDetailView } from '@/features/library/book-detail';
@@ -34,7 +34,7 @@ export function ProfilePage() {
         <span className="truncate font-mono text-xs text-muted">studente@example.com</span>
       </header>
       <ProfilePanel theme="dark" accent="racing-red" />
-      <BottomNav active="profile" />
+      <AppNav active="profile" />
     </div>
   );
 }
@@ -47,7 +47,7 @@ export function AssistantPage() {
         <h1 className="font-display text-3xl font-bold tracking-tight">Assistente</h1>
       </header>
       <AssistantSettingsPanel />
-      <BottomNav active="profile" />
+      <AppNav active="profile" />
     </div>
   );
 }
@@ -57,7 +57,7 @@ export function LibraryPage() {
   return (
     <div className="ef-page">
       <LibraryApp />
-      <BottomNav active="library" />
+      <AppNav active="library" />
     </div>
   );
 }
@@ -67,7 +67,7 @@ export function BookPage({ bookId }: { bookId: string }) {
   return (
     <div className="ef-page">
       <BookDetailView bookId={bookId} />
-      <BottomNav active="library" />
+      <AppNav active="library" />
     </div>
   );
 }
@@ -83,7 +83,7 @@ export function ReaderPage({
   return (
     <div className="ef-app">
       <BookReader bookId={bookId} requestedChapter={requestedChapter} />
-      <BottomNav active="library" />
+      <AppNav active="library" />
     </div>
   );
 }

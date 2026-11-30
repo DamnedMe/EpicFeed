@@ -1,6 +1,7 @@
 'use client';
 
 import { Icon } from '../feed/icons';
+import { SidePanel } from './side-panel';
 import type { LessonOverview } from './lesson-overview';
 
 const PART_KINDS: Record<LessonOverview['parts'][number]['kind'], string> = {
@@ -32,20 +33,9 @@ export function LessonPanel({
   onChapters: () => void;
 }) {
   return (
-    <aside className="ef-desk-side" data-open={open} aria-label="Lezione">
-      <button
-        type="button"
-        className="ef-desk-toggle"
-        aria-expanded={open}
-        aria-controls="ef-lesson-panel"
-        title={open ? 'Chiudi il pannello ( [ )' : 'Apri il pannello ( [ )'}
-        onClick={onToggle}
-      >
-        <Icon name="panel" />
-        <span className="sr-only">{open ? 'Chiudi' : 'Apri'} il pannello della lezione</span>
-      </button>
-      {open && overview ? (
-        <div id="ef-lesson-panel" className="ef-desk-side-body">
+    <SidePanel label="Lezione" open={open} onToggle={onToggle}>
+      {overview ? (
+        <>
           <section>
             <h2 className="ef-desk-label">Lezione</h2>
             <p className="ef-desk-title">{overview.lessonTitle}</p>
@@ -104,8 +94,8 @@ export function LessonPanel({
               </ul>
             </section>
           ) : null}
-        </div>
+        </>
       ) : null}
-    </aside>
+    </SidePanel>
   );
 }

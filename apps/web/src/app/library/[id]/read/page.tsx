@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import * as z from 'zod';
-import { BottomNav } from '@/components/bottom-nav';
+import { AppNav } from '@/components/app-nav';
 import { BookReader } from '@/features/library/book-reader';
 import { requireUser } from '@/server/auth';
 
@@ -29,7 +29,7 @@ export default async function BookReadPage({
         bookId={bookId.data.toLowerCase()}
         requestedChapter={chapter?.success ? chapter.data : null}
       />
-      <BottomNav active="library" />
+      <AppNav active="library" />
     </div>
   );
 }
