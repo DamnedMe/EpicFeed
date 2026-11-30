@@ -61,7 +61,7 @@ Impostazioni (non sono nel codice), stato al 30/11/2026:
 | --- | --- | --- |
 | Supabase › Authentication › Attack Protection | Protezione dalle password trapelate (HaveIBeenPwned) | Non disponibile sul piano Free: resta spenta; compensa il minimo di 12 caratteri della password |
 | Supabase › Authentication › Sign In / Providers | Nuove iscrizioni disattivate | Fatto. Per far entrare un nuovo studente: aggiungerlo ad `ALLOWED_EMAILS` e invitarlo da Supabase › Authentication › Users (oppure riaprire le iscrizioni per il tempo del primo accesso) |
-| GitHub › Settings › Environments | Ambiente `production` con `DATABASE_URL`, ristretto a `main` | Fatto |
+| GitHub › Settings › Environments | Ambiente `production` con `DATABASE_URL`, ristretto a `main` | Fatto; il workflow *Migrazioni database* lo usa (`environment: production`) |
 
 Aggiunto dopo l'audit: registri di import e generazione cancellati dopo 90
 giorni e *Elimina account* in *Io* (server action `deleteAccount`: sessione
