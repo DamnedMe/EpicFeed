@@ -43,7 +43,7 @@ Aperta da un computer (finestra larga almeno 1024 px e mouse o trackpad) l'app p
 
 I tasti prendono il posto dei gesti: **↓**/**J** e **↑**/**K** per le schede, **Spazio**/**→** e **←** per le battute (Spazio rivela anche la parola), **1**–**4** per rispondere, **→**/**←** per Vero/Falso, **S** salva, **A** azioni, **?** l'elenco dei tasti, che compare anche alla prima apertura al posto della spiegazione dei gesti. Gli inviti nelle schede parlano di tasti invece che di tocchi. I fogli (azioni, capitoli, segnala errore) si aprono al centro come finestre.
 
-Anche le altre sezioni (Lezioni, Ripasso, Libri, Io) usano la barra in alto al posto di quella in basso, con il contenuto più largo; in *Io* la riga *Rivedi i tasti* riapre l'elenco dei tasti. Il lettore dei libri ha lo stesso schema: vedi [Libri](library.md#dal-computer-m9).
+Anche le altre sezioni (Lezioni, Ripasso, Libri, Io, e le pagine Estensione e Claude Desktop) usano la barra in alto al posto di quella in basso, con il contenuto più largo; in *Io* la riga *Rivedi i tasti* riapre l'elenco dei tasti. Il lettore dei libri ha lo stesso schema: vedi [Libri](library.md#dal-computer-m9).
 
 ## Foglio delle azioni
 - **Salva** / **Rimuovi dai salvati**;

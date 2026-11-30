@@ -1,12 +1,29 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { signOut } from '@/app/login/actions';
+import type { TopNavSection } from '@/features/desktop/top-nav';
+import { DesktopTop } from './desktop-top';
 
-/** Cornice delle pagine riservate: intestazione con navigazione e uscita. */
-export function Shell({ title, children }: { title: string; children: ReactNode }) {
+/**
+ * Cornice delle pagine riservate: intestazione con navigazione e uscita. In
+ * modalità desktop (M9) la barra in alto comune prende il posto
+ * dell'intestazione.
+ *
+ * @param props.section - Sezione della barra in alto a cui appartiene la pagina.
+ */
+export function Shell({
+  title,
+  section,
+  children,
+}: {
+  title: string;
+  section?: TopNavSection;
+  children: ReactNode;
+}) {
   return (
-    <div className="mx-auto flex min-h-dvh max-w-2xl flex-col gap-6 px-4 py-6">
-      <header className="flex items-center justify-between gap-4">
+    <div className="ef-shell mx-auto flex min-h-dvh max-w-2xl flex-col gap-6 px-4 py-6">
+      {section ? <DesktopTop active={section} /> : <DesktopTop />}
+      <header className="ef-shell-head flex items-center justify-between gap-4">
         <Link href="/" className="font-display text-lg font-bold tracking-tight">
           Epic<span className="text-accent-text">Feed</span>
         </Link>
