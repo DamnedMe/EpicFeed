@@ -33,6 +33,16 @@ Le frasi già lette restano sopra, attenuate. I termini del glossario sono evide
 
 Il tocco singolo aspetta un attimo (230 ms) per capire se arriva un secondo tocco. Da tastiera: frecce destra/sinistra o spazio per le battute, frecce su/giù per le schede, **S** salva, **A** apre le azioni. Con un lettore di schermo ogni scheda ha i pulsanti *Battuta precedente*, *Battuta successiva*, *Salva la scheda* e *Altre azioni*, invisibili finché non ricevono il fuoco.
 
+## Dal computer (M9)
+Aperta da un computer (finestra larga almeno 1024 px e mouse o trackpad) l'app passa da sola al layout desktop; in *Io › Studio › Disposizione* si sceglie *Auto*, *Telefono* o *Desktop*.
+
+- **In alto** le sezioni con il nome: Feed, Lezioni, Ripasso, Libri, Io, e il pulsante *Tasti*.
+- **A sinistra** il pannello della lezione: titolo e capitolo, *Guarda sul portale* (al minuto della scheda), scheda *n di m* con *Capitoli*, i concetti della lezione con in evidenza quelli della scheda, le parti sul portale. Si chiude in una striscia con il pulsante o con **[**; l'app ricorda la scelta. Senza una scelta è aperto solo con finestre di almeno 1280 px.
+- **Al centro** il feed, con le stesse schede a battute.
+- **A destra** *Chiedi a Claude* sempre aperto sulla scheda visibile; cambiando scheda la conversazione riparte. **C** porta il cursore nella domanda.
+
+I tasti prendono il posto dei gesti: **↓**/**J** e **↑**/**K** per le schede, **Spazio**/**→** e **←** per le battute (Spazio rivela anche la parola), **1**–**4** per rispondere, **→**/**←** per Vero/Falso, **S** salva, **A** azioni, **?** l'elenco dei tasti, che compare anche alla prima apertura al posto della spiegazione dei gesti. Gli inviti nelle schede parlano di tasti invece che di tocchi. I fogli (azioni, capitoli, segnala errore) si aprono al centro come finestre.
+
 ## Foglio delle azioni
 - **Salva** / **Rimuovi dai salvati**;
 - **Ascolta**: la voce del dispositivo legge tutta la scheda nella sua lingua; si ferma cambiando scheda;

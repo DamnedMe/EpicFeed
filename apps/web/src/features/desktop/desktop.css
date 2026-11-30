@@ -1,0 +1,311 @@
+/*
+ * Modalità desktop (M9): barra in alto, pannello della lezione a sinistra
+ * (richiudibile), feed al centro e *Chiedi a Claude* a destra. Si attiva con
+ * la classe `.ef-desk` su `.ef-app`, decisa da `useDesktopLayout`.
+ */
+.ef-app.ef-desk {
+  --ef-side-w: 264px;
+  left: 0;
+  right: 0;
+  width: auto;
+  transform: none;
+  border-inline: 0;
+  display: grid;
+  grid-template-columns: var(--ef-side-w) minmax(0, 1fr) clamp(320px, 28vw, 420px);
+  grid-template-rows: auto minmax(0, 1fr);
+  grid-template-areas:
+    'top top top'
+    'side center ask';
+}
+.ef-app.ef-desk[data-panel='closed'] {
+  --ef-side-w: 52px;
+}
+
+/* Barra in alto */
+.ef-desk-top {
+  grid-area: top;
+  display: flex;
+  align-items: center;
+  gap: 28px;
+  padding: 10px 20px;
+  border-bottom: 1px solid var(--sf-border);
+}
+.ef-desk-logo {
+  font: 700 18px var(--sf-font-display);
+  letter-spacing: -0.02em;
+  color: var(--sf-text);
+  text-decoration: none;
+}
+.ef-desk-logo span {
+  color: var(--sf-accent-text);
+}
+.ef-desk-nav {
+  display: flex;
+  gap: 4px;
+}
+.ef-desk-nav a {
+  padding: 6px 12px;
+  border-radius: 8px;
+  color: var(--sf-text-muted);
+  text-decoration: none;
+  font-size: 14px;
+}
+.ef-desk-nav a:hover {
+  color: var(--sf-text);
+}
+.ef-desk-nav a.on {
+  color: var(--sf-text);
+  background: var(--sf-surface);
+}
+.ef-desk-end {
+  margin-left: auto;
+}
+.ef-desk-keys {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--sf-border);
+  color: var(--sf-text-muted);
+  font-size: 13px;
+  cursor: pointer;
+}
+.ef-desk-keys:hover {
+  color: var(--sf-text);
+}
+.ef-desk-keys .ef-svg {
+  width: 16px;
+  height: 16px;
+}
+
+/* Pannello della lezione */
+.ef-desk-side {
+  grid-area: side;
+  min-height: 0;
+  overflow-y: auto;
+  border-right: 1px solid var(--sf-border);
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.ef-desk-toggle {
+  align-self: flex-end;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  color: var(--sf-text-muted);
+  cursor: pointer;
+}
+.ef-desk-side[data-open='false'] .ef-desk-toggle {
+  align-self: center;
+}
+.ef-desk-toggle:hover {
+  color: var(--sf-text);
+  background: var(--sf-surface);
+}
+.ef-desk-toggle .ef-svg {
+  width: 18px;
+  height: 18px;
+}
+.ef-desk-side-body {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+.ef-desk-side-body section {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.ef-desk-label {
+  font: 600 12px var(--sf-font-body);
+  color: var(--sf-text-muted);
+  margin: 0;
+}
+.ef-desk-title {
+  font: 700 17px/1.25 var(--sf-font-display);
+  letter-spacing: -0.01em;
+  margin: 0;
+}
+.ef-desk-mute {
+  color: var(--sf-text-muted);
+  font-size: 13px;
+  margin: 0;
+}
+.ef-desk-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--sf-accent-text);
+  font-size: 14px;
+  text-decoration: none;
+}
+.ef-desk-link .ef-svg {
+  width: 14px;
+  height: 14px;
+}
+.ef-desk-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 14px;
+}
+.ef-desk-text-button {
+  color: var(--sf-accent-text);
+  font-size: 13px;
+  cursor: pointer;
+}
+.ef-desk-progress {
+  width: 100%;
+  height: 4px;
+  appearance: none;
+  border: 0;
+  border-radius: 4px;
+  background: var(--sf-surface);
+  overflow: hidden;
+}
+.ef-desk-progress::-webkit-progress-bar {
+  background: var(--sf-surface);
+}
+.ef-desk-progress::-webkit-progress-value {
+  background: var(--sf-accent-fill);
+}
+.ef-desk-progress::-moz-progress-bar {
+  background: var(--sf-accent-fill);
+}
+.ef-desk-concepts,
+.ef-desk-parts {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 14px;
+}
+.ef-desk-concepts li {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  color: var(--sf-text-muted);
+}
+.ef-desk-concepts li::before {
+  content: '';
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--sf-border);
+  transform: translateY(-1px);
+}
+.ef-desk-concepts li[data-current='true'] {
+  color: var(--sf-text);
+}
+.ef-desk-concepts li[data-current='true']::before {
+  background: var(--sf-accent-fill);
+}
+.ef-desk-parts a {
+  display: flex;
+  flex-direction: column;
+  color: var(--sf-text);
+  text-decoration: none;
+}
+.ef-desk-parts a:hover {
+  color: var(--sf-accent-text);
+}
+.ef-desk-parts small {
+  color: var(--sf-text-muted);
+  font-size: 12px;
+}
+
+/* Feed al centro, alla larghezza di una scheda grande */
+.ef-desk-center {
+  grid-area: center;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.ef-desk-center > * {
+  width: 100%;
+  max-width: 640px;
+  margin-inline: auto;
+}
+.ef-desk-center > .ef-feed {
+  flex: 1;
+}
+
+/* Chiedi a Claude a destra */
+.ef-desk-ask {
+  grid-area: ask;
+  min-height: 0;
+  overflow-y: auto;
+  border-left: 1px solid var(--sf-border);
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* Fogli: al centro come finestre, non dal basso */
+.ef-desk .ef-scrim {
+  align-items: center;
+  justify-content: center;
+}
+.ef-desk .ef-sheet {
+  width: min(560px, 92%);
+  max-height: 80%;
+  border-bottom: 1px solid var(--sf-border);
+  border-radius: 20px;
+  padding-bottom: 18px;
+}
+.ef-desk .ef-sheet .grab {
+  display: none;
+}
+
+/* Elenco dei tasti */
+.ef-keys {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 8px 0 4px;
+}
+.ef-keys div {
+  display: grid;
+  grid-template-columns: 9.5em minmax(0, 1fr);
+  gap: 12px;
+  align-items: baseline;
+}
+.ef-keys dt {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.ef-keys dd {
+  margin: 0;
+  font-size: 14px;
+}
+.ef-keys kbd {
+  font: 500 12px var(--sf-font-mono);
+  border: 1px solid var(--sf-border);
+  border-bottom-width: 2px;
+  border-radius: 6px;
+  padding: 1px 7px;
+  background: var(--sf-surface);
+}
+
+/* Inviti delle schede: tocco sul telefono, tasti in desktop (`Hint`) */
+.ef-keys-only {
+  display: none;
+}
+.ef-desk .ef-keys-only {
+  display: revert;
+}
+.ef-desk .ef-touch-only {
+  display: none;
+}

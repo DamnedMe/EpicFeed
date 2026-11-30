@@ -3,7 +3,8 @@ import type { StudyLanguage } from '@epicfeed/feed';
 /**
  * Testi dentro la scheda, nella lingua della scheda: chi studia in inglese
  * per l'esame legge anche gli inviti in inglese. Il resto dell'app è in
- * italiano.
+ * italiano. Gli inviti hanno due forme: per il tocco e, in modalità desktop
+ * (M9), per la tastiera (`keys`); il CSS mostra quella giusta.
  */
 export const CARD_COPY = {
   it: {
@@ -26,6 +27,13 @@ export const CARD_COPY = {
     yours: 'la tua',
     nextCard: 'Scorri in su per continuare',
     minute: 'minuto',
+    keys: {
+      continue: 'Spazio per continuare',
+      gestures: 'S: salva · A: azioni · C: chiedi',
+      blank: 'Ricordi la parola? Spazio per scoprirla',
+      swipe: '→ per Vero, ← per Falso',
+      next: '↓ per la prossima',
+    },
   },
   en: {
     from: { summary: 'from the video', reading: 'from the reading', slides: 'from the slides' },
@@ -47,6 +55,13 @@ export const CARD_COPY = {
     yours: 'yours',
     nextCard: 'Swipe up to continue',
     minute: 'minute',
+    keys: {
+      continue: 'Space to continue',
+      gestures: 'S: save · A: actions · C: ask',
+      blank: 'Remember the word? Space to reveal it',
+      swipe: '→ for True, ← for False',
+      next: '↓ for the next one',
+    },
   },
 } as const satisfies Record<StudyLanguage, unknown>;
 

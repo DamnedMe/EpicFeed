@@ -50,29 +50,50 @@ export function AskSheet({
  * Foglio della conversazione con l'assistente su un contesto qualsiasi (una
  * scheda del feed, un passaggio o una scheda di un libro).
  *
- * @param props.context - Contesto inviato al fornitore con la domanda.
  * @param props.subtitle - Riga sotto il titolo del foglio.
- * @param props.withoutKey - Cosa mostrare se lo studente non ha una chiave.
- * @param props.intro - Invito prima della prima domanda.
- * @param props.source - Da dove parte la risposta, nella nota in fondo.
+ * @param props.onClose - Chiude il foglio.
  */
 export function AskConversationSheet({
-  context,
   subtitle,
+  onClose,
+  ...conversation
+}: AskConversationProps & { subtitle: string; onClose: () => void }) {
+  return (
+    <Sheet title="Chiedi a Claude" subtitle={subtitle} onClose={onClose}>
+      <AskConversation {...conversation} />
+    </Sheet>
+  );
+}
+
+/** Proprietà della conversazione con l'assistente. */
+export interface AskConversationProps {
+  /** Contesto inviato al fornitore con la domanda. */
+  readonly context: StudyContext;
+  readonly language: AssistantLanguage;
+  /** Cosa mostrare se lo studente non ha una chiave. */
+  readonly withoutKey: ReactNode;
+  /** Invito prima della prima domanda. */
+  readonly intro: string;
+  /** Da dove parte la risposta, nella nota in fondo. */
+  readonly source: string;
+  /** Id del campo della domanda (unico nella pagina). */
+  readonly inputId?: string;
+}
+
+/**
+ * Conversazione con l'assistente, senza cornice: dentro il foglio sul
+ * telefono, oppure fissa nel pannello destro della modalità desktop (M9).
+ * La conversazione vive finché il componente resta montato: cambiando
+ * contesto si rimonta con una `key` diversa e riparte da zero.
+ */
+export function AskConversation({
+  context,
   language,
   withoutKey,
   intro,
   source,
-  onClose,
-}: {
-  context: StudyContext;
-  subtitle: string;
-  language: AssistantLanguage;
-  withoutKey: ReactNode;
-  intro: string;
-  source: string;
-  onClose: () => void;
-}) {
+  inputId = 'ask-question',
+}: AskConversationProps) {
   const assistant = useAssistant();
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [draft, setDraft] = useState('');
@@ -122,88 +143,84 @@ export function AskConversationSheet({
     }
   };
 
+  if (settings === undefined) return null;
+  if (settings === null) return <>{withoutKey}</>;
   return (
-    <Sheet title="Chiedi a Claude" subtitle={subtitle} onClose={onClose}>
-      {settings === undefined ? null : settings === null ? (
-        withoutKey
-      ) : (
-        <div className="ef-ask">
-          <div className="ef-ask-log" aria-live="polite">
-            {messages.length === 0 ? <p className="ef-ask-note">{intro}</p> : null}
-            {messages.map((message, i) =>
-              message.role === 'user' ? (
-                <p key={i} className="ef-ask-me">
-                  {message.text}
-                </p>
-              ) : (
-                <div key={i} className="ef-ask-reply">
-                  <AnswerText text={message.text} />
-                </div>
-              ),
-            )}
-            {pending ? <p className="ef-ask-wait">Sto pensando…</p> : null}
-            {problem ? (
-              <p className="ef-ask-problem" role="alert">
-                {problem}
-              </p>
-            ) : null}
-            <div ref={endRef} />
-          </div>
-          <div className="ef-report-chips" aria-label="Domande rapide">
-            {QUICK_ASKS.map((quick) => (
-              <button
-                key={quick}
-                type="button"
-                disabled={pending}
-                onClick={() => {
-                  void ask(quickAskText(quick, language));
-                }}
-              >
-                {QUICK_ASK_LABELS[quick]}
-              </button>
-            ))}
-          </div>
-          <form
-            className="ef-ask-form"
-            onSubmit={(event) => {
-              event.preventDefault();
-              void ask(draft);
+    <div className="ef-ask">
+      <div className="ef-ask-log" aria-live="polite">
+        {messages.length === 0 ? <p className="ef-ask-note">{intro}</p> : null}
+        {messages.map((message, i) =>
+          message.role === 'user' ? (
+            <p key={i} className="ef-ask-me">
+              {message.text}
+            </p>
+          ) : (
+            <div key={i} className="ef-ask-reply">
+              <AnswerText text={message.text} />
+            </div>
+          ),
+        )}
+        {pending ? <p className="ef-ask-wait">Sto pensando…</p> : null}
+        {problem ? (
+          <p className="ef-ask-problem" role="alert">
+            {problem}
+          </p>
+        ) : null}
+        <div ref={endRef} />
+      </div>
+      <div className="ef-report-chips" aria-label="Domande rapide">
+        {QUICK_ASKS.map((quick) => (
+          <button
+            key={quick}
+            type="button"
+            disabled={pending}
+            onClick={() => {
+              void ask(quickAskText(quick, language));
             }}
           >
-            <label className="ef-report-field" htmlFor="ask-question">
-              <small>La tua domanda</small>
-              <textarea
-                id="ask-question"
-                rows={2}
-                maxLength={1000}
-                value={draft}
-                placeholder="Perché a volte servono due rotazioni?"
-                onChange={(event) => {
-                  setDraft(event.target.value);
-                }}
-                onKeyDown={(event) => {
-                  // Invio manda, Maiuscolo+Invio va a capo.
-                  if (event.key === 'Enter' && !event.shiftKey) {
-                    event.preventDefault();
-                    void ask(draft);
-                  }
-                  event.stopPropagation();
-                }}
-              />
-            </label>
-            <button
-              type="submit"
-              className="ef-cta"
-              disabled={pending || cleanQuestion(draft) === null}
-            >
-              Chiedi
-            </button>
-          </form>
-          <p className="ef-ask-note">
-            {PROVIDERS[settings.provider].label} · {settings.model} · {source}
-          </p>
-        </div>
-      )}
-    </Sheet>
+            {QUICK_ASK_LABELS[quick]}
+          </button>
+        ))}
+      </div>
+      <form
+        className="ef-ask-form"
+        onSubmit={(event) => {
+          event.preventDefault();
+          void ask(draft);
+        }}
+      >
+        <label className="ef-report-field" htmlFor={inputId}>
+          <small>La tua domanda</small>
+          <textarea
+            id={inputId}
+            rows={2}
+            maxLength={1000}
+            value={draft}
+            placeholder="Perché a volte servono due rotazioni?"
+            onChange={(event) => {
+              setDraft(event.target.value);
+            }}
+            onKeyDown={(event) => {
+              // Invio manda, Maiuscolo+Invio va a capo.
+              if (event.key === 'Enter' && !event.shiftKey) {
+                event.preventDefault();
+                void ask(draft);
+              }
+              event.stopPropagation();
+            }}
+          />
+        </label>
+        <button
+          type="submit"
+          className="ef-cta"
+          disabled={pending || cleanQuestion(draft) === null}
+        >
+          Chiedi
+        </button>
+      </form>
+      <p className="ef-ask-note">
+        {PROVIDERS[settings.provider].label} · {settings.model} · {source}
+      </p>
+    </div>
   );
 }

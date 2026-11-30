@@ -103,6 +103,10 @@ export const preferencesSchema = z.object({
   animations: z.boolean().catch(true),
   autoAdvance: z.boolean().catch(false),
   introSeen: z.boolean().catch(false),
+  /** Disposizione (M9): automatica dallo schermo, sempre telefono o sempre desktop. */
+  layout: z.enum(['auto', 'phone', 'desktop']).catch('auto'),
+  /** Pannello della lezione in desktop: `null` finché lo studente non lo apre o chiude a mano. */
+  lessonPanel: z.boolean().nullable().catch(null),
 });
 export type Preferences = z.infer<typeof preferencesSchema>;
 export const DEFAULT_PREFERENCES: Preferences = {
@@ -113,6 +117,8 @@ export const DEFAULT_PREFERENCES: Preferences = {
   animations: true,
   autoAdvance: false,
   introSeen: false,
+  layout: 'auto',
+  lessonPanel: null,
 };
 
 /** Scheda salvata con il doppio tocco, con quanto serve per elencarla in *Io*. */

@@ -22,14 +22,14 @@
 <!-- stato:inizio -->
 <!-- Blocco generato da scripts/docs-status.mjs a partire da docs/status.json: non modificarlo a mano. -->
 <picture>
-  <source media="(prefers-color-scheme: light)" srcset="https://study-feed-steel.vercel.app/readme/status-light.svg?v=2026-11-29">
-  <img src="https://study-feed-steel.vercel.app/readme/status-dark.svg?v=2026-11-29" alt="Stato dello sviluppo di EpicFeed: milestone da M0 a M9" width="100%">
+  <source media="(prefers-color-scheme: light)" srcset="https://study-feed-steel.vercel.app/readme/status-light.svg?v=2026-11-30">
+  <img src="https://study-feed-steel.vercel.app/readme/status-dark.svg?v=2026-11-30" alt="Stato dello sviluppo di EpicFeed: milestone da M0 a M9" width="100%">
 </picture>
 
 > [!TIP]
 > 🏁 Ultimo traguardo: **M7 Libri** chiusa il 29/11: libreria personale di PDF ed EPUB (il file resta sul dispositivo), feed creato da Claude Desktop un capitolo alla volta, sempre in italiano e in inglese; lettore con idea, schede, domande e passaggi (*Pagina*, *Salva*, *Chiedi*, *Studia*); Ripasso con il filtro Epicode/Libri e punto di lettura sincronizzato cifrato.
 >
-> 🛠️ Ora: **M8 Rifinitura**: accedi con Google, audit di sicurezza, termini d'uso, prova con un altro studente.
+> 🛠️ Ora: **M8 Rifinitura** (audit di sicurezza e accedi con Google fatti; termini d'uso in revisione) e **M9 Modalità desktop**: feed su schermo grande con pannello della lezione, Chiedi a Claude a destra e tasti.
 
 <!-- stato:fine -->
 
