@@ -172,6 +172,7 @@ export const fixture: SubjectFeedResponse = {
                   'The head is the starting point.',
                 ),
                 conceptKey: 'linked-list',
+                cardId: 'what',
                 difficulty: 1,
               },
               {
@@ -187,6 +188,7 @@ export const fixture: SubjectFeedResponse = {
                   'Nodes are linked by pointers.',
                 ),
                 conceptKey: 'linked-list',
+                cardId: 'insert',
                 difficulty: 1,
               },
             ],

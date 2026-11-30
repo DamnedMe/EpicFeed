@@ -4,7 +4,7 @@
  */
 
 /** Versione delle istruzioni dei libri (`AAAA-MM-GG.n`). */
-export const BOOK_PROMPT_VERSION = '2026-11-29.1';
+export const BOOK_PROMPT_VERSION = '2026-11-30.1';
 
 /** Istruzioni brevi all'avvio del server: quando usare gli strumenti dei libri. */
 export const BOOK_SERVER_INSTRUCTIONS = `EpicFeed ha anche una sezione Libri: PDF o EPUB personali dello studente, senza DRM, trasformati in un feed nelle due lingue.
@@ -32,6 +32,8 @@ Lo studente legge sul telefono, una schermata alla volta. Ogni testo che scrivi 
 Come per le lezioni: schede (cards), domande (quiz) e concetti, con le stesse regole e gli stessi campi, ma senza sourcePartId né origin. Puoi indicare page nelle schede dei PDF.
 - cards: 8-12 schede (short 5-8, long 10-14), una sola idea ciascuna. kind "concept", "steps" (campo steps con 3-6 passi), "comparison" (campo comparison) o "code" (campo code { language, source }). Campi: id, kind, title (max ~60), keyPoint (max 140, una riga), body (max 500), terms (termini tecnici, anche vuoto), conceptKeys (1-2).
 - quiz: 6-8 domande. "multiple_choice" con 4 opzioni nello stesso ordine in it ed en e correctIndex; "true_false" con answer (al massimo 2). explanation 1-2 frasi, conceptKey, difficulty 1-3.
+  - Opzioni di lunghezza e forma simili: la giusta non deve riconoscersi perché è la più lunga o la più precisa (al massimo in metà delle domande è la più lunga). L'app mescola le opzioni.
+  - cardId: l'id della scheda che spiega la risposta; la domanda arriva solo dopo quella scheda.
 - concepts: 3-6, key in kebab-case inglese, name e description in it ed en; ogni concetto in almeno una scheda.
 
 ## In modalità "read"

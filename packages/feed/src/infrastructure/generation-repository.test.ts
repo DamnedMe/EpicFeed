@@ -1,6 +1,7 @@
 import type { PGlite } from '@electric-sql/pglite';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { LessonFeedDraft } from '../domain/feed.js';
+import { MIN_FEED_PROMPT_VERSION } from '../domain/feed.js';
 import type { LessonId, UserId } from '@epicfeed/shared';
 import type { LessonImport } from '@epicfeed/ingest';
 import { ImportLesson } from '@epicfeed/ingest';
@@ -100,6 +101,7 @@ function draft(videoPart: string, readingPart: string): LessonFeedDraft {
     explanation: bi('Sì, bilanciato.', 'Yes, balanced.'),
     conceptKey: concept,
     difficulty: 1,
+    cardId: 'avl',
   });
   return {
     cards: [card('avl', videoPart), card('avl-2', videoPart), card('summary', readingPart)],
@@ -144,6 +146,7 @@ describe('DrizzleGenerationRepository con i casi d’uso della generazione', () 
         chapterTitle: '3. Trees',
         subjectTitle: 'Data Structures and Algorithms',
         partCount: 2,
+        update: false,
       },
     ]);
     expect((await list.execute(bruno as UserId, 10)).totals).toEqual({
@@ -175,15 +178,15 @@ describe('DrizzleGenerationRepository con i casi d’uso della generazione', () 
     const input = {
       lessonId,
       sourcesHash: read.sourcesHash,
-      promptVersion: '2026-11-21.1',
+      promptVersion: MIN_FEED_PROMPT_VERSION,
       feed: draft(video?.lessonPartId ?? '', reading?.lessonPartId ?? ''),
     };
     const first = await save.execute(anna as UserId, input);
-    expect(first).toMatchObject({ created: true, cards: 3, alignedCards: 3 });
+    expect(first).toMatchObject({ created: true, replaced: false, cards: 3, alignedCards: 3 });
     expect(await statuses()).toEqual(['ready', 'ready']);
 
     const second = await save.execute(anna as UserId, input);
-    expect(second).toMatchObject({ created: false, feedId: first.feedId });
+    expect(second).toMatchObject({ created: false, replaced: false, feedId: first.feedId });
 
     const stored = (
       await pg.query<{ feed: { cards: { video: { startMs: number } | null }[] } }>(
@@ -204,6 +207,43 @@ describe('DrizzleGenerationRepository con i casi d’uso della generazione', () 
 
     const list = await new ListLessonsToGenerate(repository).execute(anna as UserId, 10);
     expect(list.totals).toEqual({ lessons: 1, ready: 1, toGenerate: 0 });
+  });
+
+  it('un feed nato da istruzioni superate torna da generare e il nuovo lo sostituisce', async () => {
+    await pg.query(`update lesson_feeds set prompt_version = '2026-11-21.2'`);
+    const list = new ListLessonsToGenerate(repository);
+    const before = await list.execute(anna as UserId, 10);
+    expect(before.lessons.map((item) => item.update)).toEqual([true]);
+
+    const read = await new ReadLessonForGeneration(repository).execute(anna as UserId, lessonId);
+    expect(read.previous?.cards.map((card) => card.id)).toEqual(['avl', 'avl-2', 'summary']);
+    // La lezione resta pronta mentre Claude la rigenera.
+    expect(await statuses()).toEqual(['ready', 'ready']);
+
+    const [video, reading] = read.parts;
+    const fresh = draft(video?.lessonPartId ?? '', reading?.lessonPartId ?? '');
+    const saved = await new SaveLessonFeed({ repository, clock }).execute(anna as UserId, {
+      lessonId,
+      sourcesHash: read.sourcesHash,
+      promptVersion: MIN_FEED_PROMPT_VERSION,
+      feed: {
+        ...fresh,
+        cards: fresh.cards.map((card) => ({
+          ...card,
+          keyPoint: { it: 'Nuova versione della scheda.', en: 'New version of the card.' },
+        })),
+      },
+    });
+    expect(saved).toMatchObject({ created: false, replaced: true });
+    const rows = (
+      await pg.query<{ prompt_version: string; key_point: string }>(
+        `select prompt_version, feed->'cards'->0->'keyPoint'->>'en' as key_point from lesson_feeds`,
+      )
+    ).rows;
+    expect(rows).toEqual([
+      { prompt_version: MIN_FEED_PROMPT_VERSION, key_point: 'New version of the card.' },
+    ]);
+    expect((await list.execute(anna as UserId, 10)).totals.toGenerate).toBe(0);
   });
 
   it('un riassunto cambiato rimette la lezione tra quelle da generare', async () => {

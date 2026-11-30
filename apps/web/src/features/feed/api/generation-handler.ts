@@ -117,6 +117,15 @@ export async function handleReadLesson(
             : part.content,
       })),
       glossary: lesson.glossary.map((entry) => ({ ...entry })),
+      ...(lesson.previous
+        ? {
+            previous: {
+              promptVersion: lesson.previous.promptVersion,
+              cards: lesson.previous.cards.map((card) => ({ ...card })),
+              quiz: lesson.previous.quiz.map((item) => ({ ...item })),
+            },
+          }
+        : {}),
     };
     return apiOk(body);
   } catch (error) {

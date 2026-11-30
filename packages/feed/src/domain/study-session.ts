@@ -8,8 +8,8 @@
 /** Lezione come serve all'ordine del feed: schede e domande con i loro concetti. */
 export interface SequenceLessonInput {
   readonly lessonId: string;
-  readonly cards: readonly { readonly conceptKeys: readonly string[] }[];
-  readonly quiz: readonly { readonly conceptKey: string }[];
+  readonly cards: readonly { readonly id: string; readonly conceptKeys: readonly string[] }[];
+  readonly quiz: readonly { readonly conceptKey: string; readonly cardId?: string | undefined }[];
 }
 
 /** Posizione di una domanda nel suo gruppo (per mostrare "1 di 3"). */
@@ -37,34 +37,37 @@ export const QUIZ_EVERY = 3;
 export const QUIZ_BATCH = 3;
 
 /**
- * Sceglie la prossima domanda: la prima non usata su un concetto delle schede
- * appena lette, altrimenti la prima non usata su un concetto già letto in
- * questa lezione. Mai una domanda su un concetto che non si è ancora visto.
+ * Indice della scheda dopo la quale una domanda si può fare: la scheda che
+ * spiega la risposta (`cardId`); nei feed che non la indicano, l'ultima
+ * scheda del suo concetto, così la domanda non anticipa una spiegazione.
+ *
+ * @param quiz - Domanda.
+ * @param cards - Schede della lezione.
+ * @returns L'indice della scheda, o `null` se nessuna scheda tratta la domanda.
  */
-function nextQuiz(
-  quiz: SequenceLessonInput['quiz'],
-  used: Set<number>,
-  recentConcepts: Set<string>,
-  seenConcepts: Set<string>,
+export function quizReadyAt(
+  quiz: SequenceLessonInput['quiz'][number],
+  cards: SequenceLessonInput['cards'],
 ): number | null {
-  let fallback: number | null = null;
-  for (let index = 0; index < quiz.length; index += 1) {
-    if (used.has(index)) continue;
-    const concept = quiz[index]?.conceptKey ?? '';
-    if (recentConcepts.has(concept)) return index;
-    if (seenConcepts.has(concept)) fallback ??= index;
+  if (quiz.cardId !== undefined) {
+    const index = cards.findIndex((card) => card.id === quiz.cardId);
+    if (index >= 0) return index;
   }
-  return fallback;
+  for (let index = cards.length - 1; index >= 0; index -= 1) {
+    if (cards[index]?.conceptKeys.includes(quiz.conceptKey)) return index;
+  }
+  return null;
 }
 
 /**
  * Costruisce il feed della materia **in ordine** (capitolo, poi lezione, come
  * sul portale): le schede di ogni lezione e, dopo ogni {@link QUIZ_EVERY}
  * schede, un gruppo di al massimo {@link QUIZ_BATCH} domande della stessa
- * lezione sugli argomenti appena letti (prima quelli delle ultime schede, poi
- * gli altri già visti nella lezione). Alla fine della lezione arriva un ultimo
- * gruppo se dopo l'ultimo c'è almeno una scheda. Le domande su concetti mai
- * comparsi nelle schede non entrano nel feed: in M4 vanno nel ripasso.
+ * lezione. Una domanda entra solo dopo la scheda che ne spiega la risposta
+ * ({@link quizReadyAt}): prima quelle sbloccate dalle ultime schede, poi le
+ * altre rimaste indietro. Alla fine della lezione arrivano, a gruppi, tutte
+ * le domande rimaste. Le domande che nessuna scheda spiega non entrano nel
+ * feed: vanno nel ripasso.
  *
  * @param lessons - Lezioni con un feed, nell'ordine della materia.
  * @returns Gli elementi del feed in ordine.
@@ -72,19 +75,12 @@ function nextQuiz(
 export function buildStudySequence(lessons: readonly SequenceLessonInput[]): SequenceItem[] {
   const items: SequenceItem[] = [];
   for (const lesson of lessons) {
+    const readyAt = lesson.quiz.map((quiz) => quizReadyAt(quiz, lesson.cards));
     const used = new Set<number>();
-    const seen = new Set<string>();
-    let recent = new Set<string>();
-    let sinceQuiz = 0;
-    const askQuizzes = () => {
-      const batch: number[] = [];
-      while (batch.length < QUIZ_BATCH) {
-        const index = nextQuiz(lesson.quiz, used, recent, seen);
-        if (index === null) break;
-        used.add(index);
-        batch.push(index);
-      }
+    let lastAsk = -1;
+    const pushBatch = (batch: readonly number[]) => {
       batch.forEach((index, position) => {
+        used.add(index);
         items.push({
           type: 'quiz',
           lessonId: lesson.lessonId,
@@ -92,19 +88,33 @@ export function buildStudySequence(lessons: readonly SequenceLessonInput[]): Seq
           batch: { position: position + 1, size: batch.length },
         });
       });
-      recent = new Set();
-      sinceQuiz = 0;
     };
-    lesson.cards.forEach((card, index) => {
+    /** Domande sbloccate fino alla scheda `cardIndex`: prima le nuove, poi le arretrate. */
+    const ready = (cardIndex: number): number[] => {
+      const fresh: number[] = [];
+      const older: number[] = [];
+      readyAt.forEach((at, index) => {
+        if (at === null || at > cardIndex || used.has(index)) return;
+        (at > lastAsk ? fresh : older).push(index);
+      });
+      return [...fresh, ...older];
+    };
+
+    lesson.cards.forEach((_, index) => {
       items.push({ type: 'card', lessonId: lesson.lessonId, index });
-      for (const key of card.conceptKeys) {
-        recent.add(key);
-        seen.add(key);
+      const isLast = index === lesson.cards.length - 1;
+      if ((index + 1) % QUIZ_EVERY !== 0 && !isLast) return;
+      let pending = ready(index);
+      if (isLast) {
+        while (pending.length > 0) {
+          pushBatch(pending.slice(0, QUIZ_BATCH));
+          pending = pending.slice(QUIZ_BATCH);
+        }
+      } else if (pending.length > 0) {
+        pushBatch(pending.slice(0, QUIZ_BATCH));
       }
-      sinceQuiz += 1;
-      if (sinceQuiz === QUIZ_EVERY) askQuizzes();
+      lastAsk = index;
     });
-    if (sinceQuiz >= 1) askQuizzes();
   }
   return items;
 }

@@ -102,6 +102,12 @@ interface QuizItemBase {
   readonly conceptKey: ConceptKey;
   /** 1 facile, 2 media, 3 difficile. */
   readonly difficulty: 1 | 2 | 3;
+  /**
+   * Scheda che spiega la risposta: nel feed la domanda arriva solo dopo di
+   * essa. Obbligatoria nei feed nuovi (istruzioni dal 2026-11-30); manca in
+   * quelli generati prima, per cui vale l'ultima scheda del concetto.
+   */
+  readonly cardId?: string | undefined;
 }
 
 /**
@@ -216,9 +222,11 @@ export function checkLessonFeed(draft: LessonFeedDraft, context: FeedCheckContex
   });
 
   checkUniqueIds(draft.quiz, 'quiz', add);
+  const cardIds = new Set(draft.cards.map((card) => card.id));
   draft.quiz.forEach((item, i) => {
-    checkQuizItem(item, `quiz[${i}]`, conceptKeys, add);
+    checkQuizItem(item, `quiz[${i}]`, conceptKeys, cardIds, add);
   });
+  checkLongestAnswers(draft.quiz, add);
 
   draft.concepts.forEach((concept, i) => {
     if (!usedConcepts.has(concept.key)) {
@@ -352,16 +360,95 @@ function checkCard(
   }
 }
 
+/**
+ * Di quanto la risposta giusta può superare in lunghezza l'opzione sbagliata
+ * più lunga: oltre, la si riconosce senza aver studiato.
+ */
+export const MAX_CORRECT_LENGTH_RATIO = 1.3;
+
+/** Differenza in caratteri sotto la quale due opzioni contano come lunghe uguali. */
+const LENGTH_TOLERANCE = 12;
+
+/**
+ * Quota massima di domande a scelta multipla in cui la risposta giusta è la
+ * più lunga (con almeno {@link MIN_CHOICES_FOR_RATIO} domande; a caso sarebbe
+ * circa una su quattro).
+ */
+export const MAX_LONGEST_CORRECT_SHARE = 0.5;
+
+/** Domande a scelta multipla da cui si controlla la quota della più lunga. */
+const MIN_CHOICES_FOR_RATIO = 4;
+
+/**
+ * Lunghezze della risposta giusta e dell'opzione sbagliata più lunga.
+ *
+ * @param options - Opzioni in una lingua.
+ * @param correctIndex - Indice della risposta giusta.
+ * @returns Le due lunghezze in caratteri.
+ */
+function answerLengths(
+  options: readonly string[],
+  correctIndex: number,
+): { correct: number; longestWrong: number } {
+  const correct = options[correctIndex]?.trim().length ?? 0;
+  const longestWrong = Math.max(
+    0,
+    ...options.filter((_, i) => i !== correctIndex).map((option) => option.trim().length),
+  );
+  return { correct, longestWrong };
+}
+
+/**
+ * La risposta giusta è nettamente la più lunga (la si riconosce dalla forma)?
+ *
+ * @param item - Domanda a scelta multipla.
+ * @param language - Lingua delle opzioni.
+ * @returns `true` se supera l'opzione sbagliata più lunga oltre il margine ammesso.
+ */
+export function isCorrectTooLong(item: MultipleChoiceItem, language: StudyLanguage): boolean {
+  const { correct, longestWrong } = answerLengths(item.options[language], item.correctIndex);
+  return (
+    correct - longestWrong > LENGTH_TOLERANCE && correct > longestWrong * MAX_CORRECT_LENGTH_RATIO
+  );
+}
+
+/**
+ * Controlla che la lunghezza delle opzioni non tradisca la risposta: la
+ * risposta giusta non può essere la più lunga in più di metà delle domande.
+ */
+function checkLongestAnswers(quiz: readonly QuizItem[], add: AddIssue): void {
+  const choices = quiz.filter(
+    (item): item is MultipleChoiceItem => item.kind === 'multiple_choice',
+  );
+  if (choices.length < MIN_CHOICES_FOR_RATIO) return;
+  const longest = choices.filter((item) => {
+    const { correct, longestWrong } = answerLengths(item.options.en, item.correctIndex);
+    return correct > longestWrong;
+  }).length;
+  if (longest / choices.length > MAX_LONGEST_CORRECT_SHARE) {
+    add(
+      'quiz',
+      `La risposta giusta è l'opzione più lunga in ${String(longest)} domande su ${String(choices.length)}: allunga le opzioni sbagliate o accorcia le giuste, così la lunghezza non suggerisce la risposta`,
+    );
+  }
+}
+
 function checkQuizItem(
   item: QuizItem,
   path: string,
   conceptKeys: ReadonlySet<string>,
+  cardIds: ReadonlySet<string>,
   add: AddIssue,
 ): void {
   checkTranslated(item.question, `${path}.question`, add);
   checkTranslated(item.explanation, `${path}.explanation`, add);
   if (!conceptKeys.has(item.conceptKey)) {
     add(`${path}.conceptKey`, `Concetto inesistente: ${item.conceptKey}`);
+  }
+  if (item.cardId === undefined) {
+    add(`${path}.cardId`, 'Indica in cardId la scheda che spiega la risposta');
+  } else if (!cardIds.has(item.cardId)) {
+    add(`${path}.cardId`, `Scheda inesistente: ${item.cardId}`);
   }
   if (item.kind === 'multiple_choice') {
     checkSameLength(
@@ -384,7 +471,60 @@ function checkQuizItem(
         add(`${path}.options.${language}`, 'Due opzioni sono uguali');
       }
     });
+    const tooLong = STUDY_LANGUAGES.filter((language) => isCorrectTooLong(item, language));
+    if (tooLong.length > 0) {
+      add(
+        `${path}.options`,
+        `La risposta giusta è molto più lunga delle altre (${tooLong.join(', ')}): rendi le opzioni di lunghezza simile`,
+      );
+    }
   }
+}
+
+/**
+ * Versione minima delle istruzioni di generazione: i feed nati con istruzioni
+ * precedenti tornano tra le lezioni da generare e il nuovo feed li sostituisce.
+ * Dal 2026-11-30 ogni domanda indica la scheda che la spiega e le opzioni
+ * hanno lunghezze simili.
+ */
+export const MIN_FEED_PROMPT_VERSION = '2026-11-30.1';
+
+/**
+ * Parti numeriche di una versione delle istruzioni (`AAAA-MM-GG.n`).
+ *
+ * @param version - Versione.
+ * @returns Anno, mese, giorno e progressivo.
+ */
+function versionParts(version: string): number[] {
+  return version.split(/[-.]/).map((part) => Number.parseInt(part, 10) || 0);
+}
+
+/**
+ * Confronta due versioni delle istruzioni di generazione per data e poi per
+ * progressivo (`2026-11-30.10` viene dopo `2026-11-30.9`).
+ *
+ * @param a - Prima versione.
+ * @param b - Seconda versione.
+ * @returns Un numero negativo, zero o positivo, come per `Array.sort`.
+ */
+export function comparePromptVersions(a: string, b: string): number {
+  const left = versionParts(a);
+  const right = versionParts(b);
+  for (let i = 0; i < Math.max(left.length, right.length); i += 1) {
+    const diff = (left[i] ?? 0) - (right[i] ?? 0);
+    if (diff !== 0) return diff;
+  }
+  return 0;
+}
+
+/**
+ * Il feed è nato con istruzioni ormai superate e va rigenerato?
+ *
+ * @param promptVersion - Versione delle istruzioni con cui è nato il feed.
+ * @returns `true` se precede {@link MIN_FEED_PROMPT_VERSION}.
+ */
+export function isOutdatedFeed(promptVersion: string): boolean {
+  return comparePromptVersions(promptVersion, MIN_FEED_PROMPT_VERSION) < 0;
 }
 
 /** Versione di una parte usata come fonte del feed. */

@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, inArray } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, sql } from 'drizzle-orm';
 import type { ContentVersionId, LessonId, UserId } from '@epicfeed/shared';
 import type {
   GenerationStatus,
@@ -15,8 +15,8 @@ import type {
   NewLessonFeed,
   OwnedLesson,
 } from '../application/generation.js';
-import type { GlossaryEntry } from '../domain/feed.js';
-import { glossaryKey } from '../domain/feed.js';
+import type { GlossaryEntry, LessonFeedDocument } from '../domain/feed.js';
+import { MIN_FEED_PROMPT_VERSION, glossaryKey } from '../domain/feed.js';
 import {
   chapters,
   contentVersions,
@@ -84,13 +84,35 @@ export class DrizzleGenerationRepository implements GenerationRepository {
   async listVisibleFeeds(userId: UserId) {
     const rows = await withUserRls(this.db, userId, (tx) =>
       tx
-        .select({ lessonId: lessonFeeds.lessonId, sourcesHash: lessonFeeds.sourcesHash })
+        .select({
+          lessonId: lessonFeeds.lessonId,
+          sourcesHash: lessonFeeds.sourcesHash,
+          promptVersion: lessonFeeds.promptVersion,
+        })
         .from(lessonFeeds),
     );
     return rows.map((row) => ({
       lessonId: parseId(row.lessonId, 'LessonId'),
       sourcesHash: parseContentHash(row.sourcesHash),
+      promptVersion: row.promptVersion,
     }));
+  }
+
+  /** {@inheritDoc GenerationRepository.loadFeed} */
+  async loadFeed(
+    userId: UserId,
+    lessonId: LessonId,
+    sourcesHash: string,
+  ): Promise<LessonFeedDocument | null> {
+    const [row] = await withUserRls(this.db, userId, (tx) =>
+      tx
+        .select({ feed: lessonFeeds.feed, promptVersion: lessonFeeds.promptVersion })
+        .from(lessonFeeds)
+        .where(and(eq(lessonFeeds.lessonId, lessonId), eq(lessonFeeds.sourcesHash, sourcesHash))),
+    );
+    // Il documento è stato validato al salvataggio (`SaveLessonFeed`); la
+    // versione delle istruzioni fa fede nella colonna, quella usata dalle query.
+    return row ? { ...(row.feed as LessonFeedDocument), promptVersion: row.promptVersion } : null;
   }
 
   /** {@inheritDoc GenerationRepository.loadLessonSources} */
@@ -174,7 +196,9 @@ export class DrizzleGenerationRepository implements GenerationRepository {
   }
 
   /** {@inheritDoc GenerationRepository.saveLessonFeed} */
-  async saveLessonFeed(feed: NewLessonFeed): Promise<{ feedId: string; created: boolean }> {
+  async saveLessonFeed(
+    feed: NewLessonFeed,
+  ): Promise<{ feedId: string; created: boolean; replaced: boolean }> {
     return this.db.transaction(async (tx) => {
       const { document } = feed;
       const [inserted] = await tx
@@ -189,9 +213,23 @@ export class DrizzleGenerationRepository implements GenerationRepository {
           generatedAt: new Date(document.generatedAt),
         })
         // Vale il primo feed per le stesse fonti (ADR 0007): un secondo
-        // salvataggio non sovrascrive ciò che altri stanno già studiando.
-        .onConflictDoNothing({ target: [lessonFeeds.lessonId, lessonFeeds.sourcesHash] })
-        .returning({ id: lessonFeeds.id });
+        // salvataggio non sovrascrive ciò che altri stanno già studiando,
+        // tranne un feed nato con istruzioni superate (versioni confrontate
+        // come numeri: `2026-11-30.10` viene dopo `2026-11-30.9`).
+        .onConflictDoUpdate({
+          target: [lessonFeeds.lessonId, lessonFeeds.sourcesHash],
+          set: {
+            promptVersion: sql`excluded.prompt_version`,
+            feed: sql`excluded.feed`,
+            sourceVersionIds: sql`excluded.source_version_ids`,
+            generatedBy: sql`excluded.generated_by`,
+            generatedAt: sql`excluded.generated_at`,
+          },
+          setWhere: sql`string_to_array(translate(${lessonFeeds.promptVersion}, '-', '.'), '.')::int[]
+            < string_to_array(translate(${MIN_FEED_PROMPT_VERSION}::text, '-', '.'), '.')::int[]`,
+        })
+        // xmax = 0 solo per le righe appena inserite (non per quelle aggiornate).
+        .returning({ id: lessonFeeds.id, inserted: sql<boolean>`(xmax = 0)` });
 
       let feedId = inserted?.id;
       if (feedId === undefined) {
@@ -225,7 +263,11 @@ export class DrizzleGenerationRepository implements GenerationRepository {
       }
 
       await updateStatus(tx, feed.sourceVersionIds, 'ready', feed.readyFrom);
-      return { feedId, created: inserted !== undefined };
+      return {
+        feedId,
+        created: inserted?.inserted === true,
+        replaced: inserted !== undefined && !inserted.inserted,
+      };
     });
   }
 }

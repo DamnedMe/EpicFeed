@@ -1,8 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { answerPoints, buildStudySequence, POINTS, SESSION_MS } from './study-session.js';
+import {
+  answerPoints,
+  buildStudySequence,
+  POINTS,
+  quizReadyAt,
+  SESSION_MS,
+} from './study-session.js';
 
-const card = (...conceptKeys: string[]) => ({ conceptKeys });
-const quiz = (conceptKey: string) => ({ conceptKey });
+let cardCount = 0;
+const card = (...conceptKeys: string[]) => ({ id: `k${String(cardCount++)}`, conceptKeys });
+const quiz = (conceptKey: string, cardId?: string) => ({ conceptKey, cardId });
 
 const short = (items: ReturnType<typeof buildStudySequence>) =>
   items.map((item) =>
@@ -11,47 +18,87 @@ const short = (items: ReturnType<typeof buildStudySequence>) =>
       : `q${item.index}(${item.batch.position}/${item.batch.size})`,
   );
 
+/** Schede con id `k0`, `k1`, … nell'ordine dato. */
+const cards = (...concepts: string[][]) =>
+  concepts.map((keys, index) => ({ id: `k${String(index)}`, conceptKeys: keys }));
+
+describe('quizReadyAt', () => {
+  it("usa la scheda indicata, altrimenti l'ultima scheda del concetto", () => {
+    const lessonCards = cards(['a'], ['b'], ['a']);
+    expect(quizReadyAt(quiz('a', 'k0'), lessonCards)).toBe(0);
+    expect(quizReadyAt(quiz('a'), lessonCards)).toBe(2);
+    expect(quizReadyAt(quiz('a', 'sconosciuta'), lessonCards)).toBe(2);
+    expect(quizReadyAt(quiz('z'), lessonCards)).toBeNull();
+  });
+});
+
 describe('buildStudySequence', () => {
-  it('dopo ogni tre schede fa fino a tre domande, prima sui concetti appena letti', () => {
+  it('dopo ogni tre schede fa fino a tre domande, prima quelle appena sbloccate', () => {
     const items = buildStudySequence([
       {
         lessonId: 'L1',
-        cards: [card('a'), card('b'), card('c', 'a'), card('d'), card('e'), card('f'), card('g')],
-        quiz: [quiz('a'), quiz('e'), quiz('b'), quiz('d'), quiz('a'), quiz('c'), quiz('g')],
+        cards: cards(['a'], ['b'], ['c'], ['d'], ['e'], ['f'], ['g']),
+        quiz: [
+          quiz('a', 'k0'),
+          quiz('e', 'k4'),
+          quiz('b', 'k1'),
+          quiz('d', 'k3'),
+          quiz('a', 'k0'),
+          quiz('c', 'k2'),
+          quiz('g', 'k6'),
+        ],
       },
     ]);
     expect(short(items)).toEqual([
       'c0',
       'c1',
       'c2',
-      // a, b, c appena letti: le prime tre domande su questi concetti.
+      // Sbloccate da k0, k1, k2: le prime tre nell'ordine del quiz.
       'q0(1/3)',
       'q2(2/3)',
       'q4(3/3)',
       'c3',
       'c4',
       'c5',
-      // d ed e appena letti, poi c (già letto nella lezione).
+      // Prima quelle sbloccate da k3 e k4, poi quella rimasta indietro (k2).
       'q1(1/3)',
       'q3(2/3)',
       'q5(3/3)',
       'c6',
-      // Fine lezione: g, appena letto.
       'q6(1/1)',
     ]);
   });
 
-  it('non chiede mai di un concetto che non si è ancora visto', () => {
+  it('non chiede nulla prima della scheda che spiega la risposta', () => {
     const items = buildStudySequence([
       {
         lessonId: 'L1',
-        cards: [card('a'), card('b'), card('c'), card('d')],
-        quiz: [quiz('d'), quiz('z'), quiz('a')],
+        // Il concetto a torna nella scheda k4: senza cardId la domanda aspetta quella.
+        cards: cards(['a'], ['b'], ['c'], ['d'], ['a']),
+        quiz: [quiz('a'), quiz('b', 'k1'), quiz('z')],
       },
     ]);
-    // Dopo tre schede c'è solo la domanda su a; quella su d arriva dopo la scheda d;
-    // quella su z (mai comparso) resta fuori.
-    expect(short(items)).toEqual(['c0', 'c1', 'c2', 'q2(1/1)', 'c3', 'q0(1/1)']);
+    // La domanda su z (nessuna scheda) resta fuori.
+    expect(short(items)).toEqual(['c0', 'c1', 'c2', 'q1(1/1)', 'c3', 'c4', 'q0(1/1)']);
+  });
+
+  it('a fine lezione fa tutte le domande rimaste, a gruppi di tre', () => {
+    const items = buildStudySequence([
+      {
+        lessonId: 'L1',
+        cards: cards(['a'], ['b']),
+        quiz: [quiz('b'), quiz('b'), quiz('a'), quiz('b'), quiz('a')],
+      },
+    ]);
+    expect(short(items)).toEqual([
+      'c0',
+      'c1',
+      'q0(1/3)',
+      'q1(2/3)',
+      'q2(3/3)',
+      'q3(1/2)',
+      'q4(2/2)',
+    ]);
   });
 
   it('chiude la lezione con le domande rimaste e salta le lezioni senza domande', () => {
