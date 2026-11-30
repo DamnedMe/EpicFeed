@@ -10,6 +10,9 @@ import { examSubmissions, subjects } from '@epicfeed/db';
 import type { Database } from '@epicfeed/db';
 import { withUserRls } from '@epicfeed/db';
 
+/** Un invio mai corretto resta 30 giorni. */
+const SUBMISSION_TTL_MS = 30 * 24 * 60 * 60 * 1000;
+
 /**
  * Risposte inviate a Claude per la correzione, su Postgres (porta
  * `ExamSubmissionRepository` di `application/ports.ts`, M4). Le letture passano dalla RLS
@@ -50,7 +53,14 @@ export class DrizzleExamSubmissionRepository implements ExamSubmissionRepository
   async create(userId: UserId, draft: ExamSubmissionDraft): Promise<string> {
     const [row] = await this.db
       .insert(examSubmissions)
-      .values({ userId, subjectId: draft.subjectId, kind: draft.kind, submission: draft })
+      .values({
+        userId,
+        subjectId: draft.subjectId,
+        kind: draft.kind,
+        submission: draft,
+        // Scadenza dallo stesso orologio delle letture, non da quello del database.
+        expiresAt: new Date(this.now().getTime() + SUBMISSION_TTL_MS),
+      })
       .returning({ id: examSubmissions.id });
     if (!row) throw new Error('Invio non salvato');
     return row.id;
