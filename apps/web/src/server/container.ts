@@ -27,6 +27,7 @@ import {
   DrizzleStudyFeedRepository,
 } from '@epicfeed/feed/infrastructure';
 import {
+  AccountDeletion,
   GenerateTokenService,
   GenerationRateLimiter,
   ImportRateLimiter,
@@ -120,6 +121,8 @@ export interface Services {
   readonly listBooksToProcess: ListBooksToProcess;
   readonly saveChapterFeed: SaveChapterFeed;
   readonly reportChapterError: ReportChapterError;
+  /** Cancellazione dell'account da *Io* (M8). */
+  readonly accountDeletion: AccountDeletion;
 }
 
 let services: Services | undefined;
@@ -198,6 +201,7 @@ export function getServices(): Services {
     getBook: new GetBook(library),
     updateBook: new UpdateBook(library, systemClock),
     deleteBook: new DeleteBook(library),
+    accountDeletion: new AccountDeletion(db),
     saveBookCover: new SaveBookCover(library, systemClock),
     getBookCover: new GetBookCover(library),
     getChapterFeed: new GetChapterFeed(library),

@@ -1,5 +1,7 @@
 import type { Metadata } from 'next';
+import Link from 'next/link';
 import { AppNav } from '@/components/app-nav';
+import { DeleteAccount } from '@/features/account/delete-account';
 import { signOut } from '@/app/login/actions';
 import { readAppearance } from '@/server/appearance';
 import { requireUser } from '@/server/auth';
@@ -22,6 +24,20 @@ export default async function ProfilePage() {
         <span className="truncate font-mono text-xs text-muted">{user.email}</span>
       </header>
       <ProfilePanel theme={appearance['data-theme']} accent={appearance['data-accent']} />
+      <section className="ef-section" aria-labelledby="profile-account">
+        <h2 id="profile-account">Account</h2>
+        <div className="ef-panel">
+          <Link className="ef-row-link" href="/terms">
+            Termini d&apos;uso
+            <small>→</small>
+          </Link>
+          <Link className="ef-row-link" href="/privacy">
+            Informativa privacy
+            <small>→</small>
+          </Link>
+          <DeleteAccount />
+        </div>
+      </section>
       <form action={signOut}>
         <button type="submit" className="ef-link">
           Esci da EpicFeed

@@ -38,12 +38,12 @@ auth.users ─< books ─< book_chapters (feed del capitolo in JSON)
 | `exam_submissions` | Risposte inviate con *Fai correggere a Claude* (esercizio o colloquio) e correzione di Claude ([ADR 0014](../decisions/0014-exam-preparation.md) §4, M4) | `kind` (`exercise`, `interview`), `submission` e `correction` JSON ≤ 128 KB ciascuno, `expires_at` = creazione + 30 giorni; l'app la cancella appena scarica la correzione |
 | `feed_corrections` | Correzioni personali di *Segnala errore* ([ADR 0020](../decisions/0020-report-error-m5.md), M5) | id scelto dall'app; `kind` (`text`, `regenerate`, `answer`, `term`), `lesson_id` `null` solo per i termini; `correction` e `completion` JSON ≤ 64 KB ciascuno; `claude_status` (`pending`, `done`, `disputed`, `not_needed`) |
 | `glossary_terms` | Glossario bilingue della materia | (`subject_id`, `term_key`) univoci; termine inglese, traduzione, definizione `{ it, en }` |
-| `generation_events` | Registro delle chiamate del server MCP | utente, azione (`read`, `save`, `slides`), lezione, data: serve al limite di frequenza (120/ora) |
+| `generation_events` | Registro delle chiamate del server MCP | utente, azione (`read`, `save`, `slides`), lezione, data: serve al limite di frequenza (120/ora); le righe oltre i 90 giorni si cancellano a ogni nuova riga |
 | `progress_snapshots` | Copia **cifrata nel browser** dei progressi di studio ([ADR 0018](../decisions/0018-encrypted-progress-sync.md)) | PK `user_id`; `revision` ≥ 1 per la concorrenza ottimistica; `kdf`, `salt` (16 byte) e `iv` (12 byte) in base64; `ciphertext` base64 ≤ 4 milioni di caratteri. Il server non ha la chiave |
 | `books` | Libro personale, PDF o EPUB ([ADR 0022](../decisions/0022-books-m7.md), M7): titolo, autore, formato, modalità (`study`, `read`), lunghezza delle schede, lingua, pagine, dimensione, impronta SHA-256 del file, copertina | (`user_id`, `fingerprint`) univoci; pagine solo per il PDF (1–5.000); file ≤ 200 MB. Il file non arriva mai al server |
 | `book_chapters` | Capitolo di un libro e il suo feed (idea, passaggi, e in studio schede, domande e concetti, IT+EN) | (`book_id`, `position`) univoci, posizione 0–199; pagine (PDF) oppure `href` (EPUB); `status` (`pending`, `ready`, `error`) con `feed` presente solo se `ready`, ≤ 1 MB |
 | `book_covers` | Copertina di un libro (M7) | PK `book_id` (cancellata con il libro); JPEG 1 byte–300 KB in `bytea`; scritta solo dall'API, letta dal proprietario |
-| `import_events` | Registro degli import | utente, lezione, numero di parti, data: serve al limite di frequenza (60/ora) |
+| `import_events` | Registro degli import | utente, lezione, numero di parti, data: serve al limite di frequenza (60/ora); le righe oltre i 90 giorni si cancellano a ogni nuova riga |
 
 Vincoli `CHECK` replicano nel database le regole del dominio (titoli 1–300 caratteri, posizioni ≥ 0, id Epicode con soli caratteri sicuri), così un dato non valido non entra nemmeno per errore. Un indice parziale su `content_versions` (`pending`, `failed`) rende veloce la ricerca delle versioni da generare; gli indici su `entitlements` servono alle policy RLS e coprono la chiave esterna composta (versione, parte).
 
@@ -102,6 +102,7 @@ Progetto: **EpicFeed** (`https://nxuysaeevxcncchqjtep.supabase.co`), creato il 1
 - M5 (PR 1, Segnala errore): migrazioni `0016_feed_corrections` (tabella `feed_corrections`) e `0017_harden_grants_feed_corrections` (permessi), solo aggiunte: da applicare con il connettore dopo il merge.
 - M6 (PR 4, domande in coda): migrazioni `0018_study_questions` (tabella `study_questions`) e `0019_harden_grants_study_questions` (permessi), solo aggiunte: da applicare con il connettore dopo il merge.
 - M7 (PR 1, libri): migrazioni `0020_books` (tabelle `books` e `book_chapters`) e `0021_harden_grants_books` (permessi), solo aggiunte: da applicare con il connettore dopo il merge.
+- M8: migrazione `0024_event_retention` (indici su `created_at` di `import_events` e `generation_events` per la cancellazione dopo 90 giorni), solo aggiunte: da applicare con il connettore dopo il merge. La cancellazione dell'account (`AccountDeletion` di `@epicfeed/access`) toglie la riga di `auth.users`: tutte le tabelle con `user_id` la seguono in cascata.
 
 ### Applicare le migrazioni con Claude (connettore Supabase)
 Con il connettore Supabase collegato, Claude può applicare le migrazioni nuove con `apply_migration`, aggiungendo nella stessa migrazione la riga in `drizzle.__drizzle_migrations` (hash SHA-256 del file `.sql` e campo `when` del journal). Non serve la password del database.

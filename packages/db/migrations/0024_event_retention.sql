@@ -1,0 +1,2 @@
+CREATE INDEX "generation_events_created_idx" ON "generation_events" USING btree ("created_at");--> statement-breakpoint
+CREATE INDEX "import_events_created_idx" ON "import_events" USING btree ("created_at");

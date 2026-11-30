@@ -44,7 +44,7 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
   }
 
   const path = request.nextUrl.pathname;
-  if (!signedIn && !path.startsWith('/login')) {
+  if (!signedIn && !isPublicPath(path)) {
     const login = request.nextUrl.clone();
     login.pathname = '/login';
     login.search = '';
@@ -53,6 +53,11 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
 
   response.headers.set('Content-Security-Policy', csp);
   return response;
+}
+
+/** Pagine aperte anche senza accesso: login, termini d'uso e informativa privacy. */
+function isPublicPath(path: string): boolean {
+  return path.startsWith('/login') || path === '/terms' || path === '/privacy';
 }
 
 function contentSecurityPolicy(nonce: string, https: boolean): string {

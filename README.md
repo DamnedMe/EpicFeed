@@ -29,7 +29,7 @@
 > [!TIP]
 > 🏁 Ultimo traguardo: **M9 Modalità desktop** chiusa il 30/11: dal computer barra in alto, pannello della lezione o del libro a sinistra (richiudibile con `[`), scheda grande al centro, *Chiedi a Claude* (e la *Pagina* dei libri) a destra; tasti al posto dei gesti, scelta Auto/Telefono/Desktop in *Io*.
 >
-> 🛠️ Ora: **M8 Rifinitura**: audit di sicurezza e accedi con Google fatti; termini d'uso e privacy in revisione.
+> 🛠️ Ora: **M8 Rifinitura**: audit di sicurezza, accedi con Google, termini d'uso, informativa privacy ed elimina account fatti; manca la prova con un altro studente.
 
 <!-- stato:fine -->
 

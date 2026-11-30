@@ -8,9 +8,10 @@ Next.js 16 (App Router, `src/proxy.ts` al posto del middleware), React 19, Tailw
 | `/login` | Codice via email al primo accesso, poi email e password; *Continua con Google* quando il fornitore è attivo | pubblico |
 | `/login/google` | Avvia l'accesso con Google (redirect alla schermata di Google, flusso PKCE) | pubblico |
 | `/login/callback` | Ritorno dal link dell'email o da Google (scambia il codice PKCE con la sessione) | pubblico |
+| `/terms`, `/privacy` | **Termini d'uso** e **informativa privacy**, statiche (`src/features/legal`); `src/proxy.ts` le lascia aperte senza accesso | pubblico |
 | `/login/password` | Imposta la password (almeno 12 caratteri) dopo il primo accesso | sessione |
 | `/` | **Feed di studio** a battute ([feed.md](../functional/feed.md)); la materia arriva da `GET /api/feed/subjects/{id}` | sessione |
-| `/profile` | **Io**: aspetto, preferenze di studio, totali, collegamenti | sessione |
+| `/profile` | **Io**: aspetto, preferenze di studio, totali, collegamenti; *Account* con termini, privacy ed **Elimina account** (server action `deleteAccount` in `app/profile/actions.ts`, poi `wipeDevice` di `src/features/account` pulisce il dispositivo) | sessione |
 | `/profile/saved` | Schede salvate sul dispositivo | sessione |
 | `/profile/assistant` | **Io › Assistente**: chiave API dello studente per *Chiedi a Claude* ([assistente nell'app](#assistente-nellapp-m6)) | sessione |
 | `/profile/questions` | **Io › Le mie domande**: domande in coda per Claude Desktop e risposte ([domande in coda](#domande-in-coda-m6)) | sessione |

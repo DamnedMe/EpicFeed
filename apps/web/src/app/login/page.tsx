@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { isGoogleLoginEnabled } from '@/server/auth-providers';
 import { getCurrentUser } from '@/server/auth';
@@ -6,6 +7,12 @@ import { serverEnv } from '@/server/env';
 import { LoginForm } from './login-form';
 
 export const metadata: Metadata = { title: 'Accedi' };
+
+/** Avvisi per `?avviso=` (esito di un'azione, non un errore). */
+const NOTICES: Record<string, string> = {
+  eliminato:
+    'Account eliminato: i tuoi dati sono stati cancellati dal server e da questo dispositivo.',
+};
 
 /** Messaggi per `?errore=` (dal ritorno dell'email o di Google). */
 const ERRORS: Record<string, string> = {
@@ -44,7 +51,7 @@ export default async function LoginPage({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  const { errore } = await searchParams;
+  const { errore, avviso } = await searchParams;
   const env = serverEnv();
   const [user, google] = await Promise.all([
     getCurrentUser({ verifyWithServer: true }),
@@ -52,6 +59,7 @@ export default async function LoginPage({
   ]);
   if (user) redirect(user.hasPassword ? '/lessons' : '/login/password');
   const message = typeof errore === 'string' ? ERRORS[errore] : undefined;
+  const notice = typeof avviso === 'string' ? NOTICES[avviso] : undefined;
 
   return (
     <main className="mx-auto flex min-h-dvh max-w-sm flex-col justify-center gap-8 px-4">
@@ -61,6 +69,11 @@ export default async function LoginPage({
         </p>
         <p className="text-sm text-muted">Le tue lezioni Epicode, una scheda alla volta.</p>
       </div>
+      {notice && (
+        <p role="status" className="text-sm text-text">
+          {notice}
+        </p>
+      )}
       {message && (
         <p role="alert" className="text-sm text-accent-text">
           {message}
@@ -77,6 +90,17 @@ export default async function LoginPage({
         </a>
       )}
       <LoginForm />
+      <p className="text-xs text-muted">
+        Entrando accetti i{' '}
+        <Link href="/terms" className="underline underline-offset-4">
+          termini d&apos;uso
+        </Link>{' '}
+        e l&apos;
+        <Link href="/privacy" className="underline underline-offset-4">
+          informativa privacy
+        </Link>
+        .
+      </p>
     </main>
   );
 }

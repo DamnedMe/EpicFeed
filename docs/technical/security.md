@@ -63,6 +63,11 @@ Da fare nelle impostazioni (non sono nel codice):
 | Supabase › Authentication › Sign In / Providers | Quando tutti gli studenti hanno fatto il primo accesso, valutare di disattivare le nuove iscrizioni | Chi non è in `ALLOWED_EMAILS` non vede dati (RLS e controlli dell'app), ma può creare un utente vuoto; con Google sarebbe più facile |
 | GitHub › Settings › Environments | Ambiente `production` con `DATABASE_URL`, ristretto a `main` | Oggi il limite a `main` sta nel file del workflow |
 
+Aggiunto dopo l'audit: registri di import e generazione cancellati dopo 90
+giorni e *Elimina account* in *Io* (server action `deleteAccount`: sessione
+verificata con Supabase, parola di conferma, cancellazione in cascata, poi
+pulizia di IndexedDB, archivi locali, cache e cookie sul dispositivo).
+
 Rischi accettati:
 
 - Una sessione chiusa da un altro dispositivo resta valida qui fino alla

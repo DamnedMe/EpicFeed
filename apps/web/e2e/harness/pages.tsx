@@ -5,6 +5,7 @@
  */
 import { ProfilePanel } from '@/app/profile/profile-panel';
 import { AppNav } from '@/components/app-nav';
+import { DeleteAccount } from '@/features/account/delete-account';
 import { AssistantSettingsPanel } from '@/features/assistant/assistant-settings';
 import { FeedApp } from '@/features/feed/feed-app';
 import { BookDetailView } from '@/features/library/book-detail';
@@ -34,6 +35,12 @@ export function ProfilePage() {
         <span className="truncate font-mono text-xs text-muted">studente@example.com</span>
       </header>
       <ProfilePanel theme="dark" accent="racing-red" />
+      <section className="ef-section" aria-labelledby="profile-account">
+        <h2 id="profile-account">Account</h2>
+        <div className="ef-panel">
+          <DeleteAccount />
+        </div>
+      </section>
       <AppNav active="profile" />
     </div>
   );
