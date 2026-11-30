@@ -8,7 +8,7 @@
  */
 
 /** Versione delle istruzioni di generazione (`AAAA-MM-GG.n`). */
-export const PROMPT_VERSION = '2026-11-21.2';
+export const PROMPT_VERSION = '2026-11-30.1';
 
 /**
  * Istruzioni brevi per Claude Desktop, inviate all'avvio del server: dicono
@@ -16,7 +16,7 @@ export const PROMPT_VERSION = '2026-11-21.2';
  */
 export const SERVER_INSTRUCTIONS = `EpicFeed trasforma le lezioni Epicode importate dallo studente in un feed di schede, quiz e concetti, in italiano e in inglese.
 Quando lo studente chiede di generare le lezioni (es. "genera le lezioni nuove di EpicFeed"):
-1. chiama lezioni_da_generare;
+1. chiama lezioni_da_generare (comprende le lezioni "da aggiornare", nate con istruzioni vecchie: si rigenerano allo stesso modo);
 2. per ogni lezione, una alla volta: leggi_lezione, poi crea il feed seguendo le istruzioni che leggi_lezione restituisce, poi salva_feed_lezione;
 3. se salva_feed_lezione elenca problemi, correggili e salva di nuovo (non ricominciare da capo);
 4. alla fine riassumi in due righe: lezioni generate, schede e domande create.
@@ -57,6 +57,8 @@ Nomi di API, funzioni, strutture dati e simboli restano nella forma originale in
 
 ## Quiz: 6-8 domande per lezione
 - kind "multiple_choice": 4 opzioni plausibili, una sola giusta; options.it e options.en nello stesso ordine, correctIndex uguale per le due lingue (indice da 0). Le opzioni sbagliate devono essere errori tipici, non assurdità.
+- Le opzioni hanno lunghezza e forma simili: la risposta giusta non deve riconoscersi perché è la più lunga, la più precisa o l'unica con una spiegazione. Scrivi le sbagliate con lo stesso livello di dettaglio della giusta (o accorcia la giusta). In tutta la lezione la giusta è la più lunga al massimo in metà delle domande. Non serve variare la posizione della giusta: l'app mescola le opzioni.
+- cardId: l'id della scheda che spiega la risposta. Nel feed la domanda arriva solo dopo quella scheda, quindi la scheda deve contenere davvero ciò che serve per rispondere: se nessuna scheda lo spiega, aggiungi il dettaglio a una scheda o cambia domanda.
 - kind "true_false": answer true o false. Usane al massimo 2.
 - explanation: perché la risposta giusta è giusta, 1-2 frasi.
 - conceptKey: il concetto verificato. Difficulty: 1 facile, 2 media, 3 difficile; mescola i livelli.
@@ -67,6 +69,9 @@ Le unità del ripasso. key in kebab-case inglese, stabile e generica (es. "binar
 
 ## Glossario: i termini tecnici nuovi della lezione
 term: forma inglese del corso; translation: resa italiana (uguale al termine se in italiano non si traduce); definition in it ed en, 1 frase. Non ripetere termini già presenti nel glossario della materia.
+
+## Lezioni da aggiornare
+Se leggi_lezione mostra il "Feed precedente", la lezione ha già schede e domande create con istruzioni vecchie: rigenera tutto dalle fonti con queste istruzioni. Per le schede e le domande che restano sullo stesso argomento riusa gli stessi id (così il ripasso dello studente continua); usa id nuovi solo per gli elementi nuovi.
 
 ## Salvataggio
 Chiama salva_feed_lezione con lessonId e sourcesHash esattamente come restituiti da leggi_lezione e il feed { cards, quiz, concepts, glossary }. Se arrivano problemi da correggere, correggi solo quelli e salva di nuovo.`;

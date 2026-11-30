@@ -5,6 +5,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { ApiRequestError } from './api-client.js';
 import type { GenerationApi } from './server.js';
 import { createEpicFeedServer } from './server.js';
+import { comparePromptVersions, MIN_FEED_PROMPT_VERSION } from '@epicfeed/feed';
 import { formatLesson } from './feed/tools.js';
 import { PROMPT_VERSION } from './feed/prompt.js';
 import type { SlidesToolkit } from './feed/slides/toolkit.js';
@@ -68,6 +69,7 @@ function feed(sourcePartId = partId) {
       explanation: b('Perché sì.'),
       conceptKey: 'avl-tree',
       difficulty: 1,
+      cardId: 'a',
     })),
     concepts: [{ key: 'avl-tree', name: b('Albero AVL'), description: b('Albero bilanciato.') }],
     glossary: [],
@@ -233,6 +235,55 @@ describe('server MCP di EpicFeed', () => {
     expect(api.saveFeed).toHaveBeenCalledWith(
       expect.objectContaining({ lessonId, sourcesHash: hash, promptVersion: PROMPT_VERSION }),
     );
+  });
+
+  it('la versione delle istruzioni non è più vecchia di quella che l’app richiede', () => {
+    expect(comparePromptVersions(PROMPT_VERSION, MIN_FEED_PROMPT_VERSION)).toBeGreaterThanOrEqual(
+      0,
+    );
+  });
+
+  it('segnala le lezioni da aggiornare e mostra gli id del feed precedente', async () => {
+    const { call } = await connect({
+      listLessons: () =>
+        Promise.resolve({
+          lessons: [
+            {
+              lessonId,
+              lessonTitle: 'Alberi AVL',
+              chapterTitle: 'Alberi',
+              subjectTitle: 'DSA',
+              partCount: 2,
+              update: true,
+            },
+          ],
+          totals: { lessons: 1, ready: 0, toGenerate: 1 },
+        }),
+      readLesson: () =>
+        Promise.resolve({
+          ...lesson,
+          previous: {
+            promptVersion: '2026-11-21.2',
+            cards: [{ id: 'avl-rotation', title: 'AVL rotation' }],
+            quiz: [{ id: 'q-rotation', question: 'When do we rotate?', conceptKey: 'avl-tree' }],
+          },
+        }),
+      saveFeed: () =>
+        Promise.resolve({
+          feedId: lessonId,
+          created: false,
+          replaced: true,
+          cards: 3,
+          alignedCards: 0,
+        }),
+    });
+    expect((await call('lezioni_da_generare')).text).toContain('2 parti, da aggiornare');
+    const read = await call('leggi_lezione', { lessonId });
+    expect(read.text).toContain('## Feed precedente (istruzioni 2026-11-21.2, da aggiornare)');
+    expect(read.text).toContain('- avl-rotation: AVL rotation');
+    expect(read.text).toContain('- q-rotation (avl-tree): When do we rotate?');
+    const saved = await call('salva_feed_lezione', { lessonId, sourcesHash: hash, feed: feed() });
+    expect(saved.text).toContain('Feed aggiornato');
   });
 
   it('segnala un feed già esistente', async () => {

@@ -38,6 +38,7 @@ const feed = {
       explanation: bi('Grazie alle rotazioni.', 'Thanks to rotations.'),
       conceptKey: 'avl-tree',
       difficulty: 1,
+      cardId: 'card-1',
     },
     {
       id: 'q2',
@@ -47,6 +48,7 @@ const feed = {
       explanation: bi('Sì, bilanciato.', 'Yes, balanced.'),
       conceptKey: 'avl-tree',
       difficulty: 2,
+      cardId: 'card-2',
     },
   ],
   concepts: [

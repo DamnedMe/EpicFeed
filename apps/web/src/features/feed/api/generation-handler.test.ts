@@ -37,6 +37,7 @@ const listResult: LessonsToGenerateResult = {
       chapterTitle: 'Trees',
       subjectTitle: 'DSA',
       partCount: 2,
+      update: false,
     },
   ],
   totals: { lessons: 3, ready: 2, toGenerate: 1 },
@@ -65,11 +66,13 @@ const lesson = {
     },
   ],
   glossary: [],
+  previous: null,
 } as unknown as LessonForGeneration;
 
 const saveResult: SaveLessonFeedResult = {
   feedId: '50000000-0000-4000-8000-000000000001',
   created: true,
+  replaced: false,
   cards: 3,
   alignedCards: 2,
 };

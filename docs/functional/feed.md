@@ -80,7 +80,7 @@ In *Io → I tuoi dati sul dispositivo → Le mie segnalazioni* c'è l'elenco de
 **Annulla** toglie la correzione da tutti i dispositivi.
 
 ## Domande
-Dopo ogni 3 schede arriva un gruppo di **fino a 3 domande** della stessa lezione: prima quelle sui concetti delle schede appena lette, poi quelle sugli altri concetti già letti nella lezione, mai su qualcosa che non si è ancora visto. In alto a destra la domanda dice la sua posizione nel gruppo (*1/3*, *2/3*, …). Alla fine della lezione arriva un ultimo gruppo con le domande rimaste sulle ultime schede. Sul corso DSA quasi tutte le domande generate (246 su 247) entrano così nel feed.
+Dopo ogni 3 schede arriva un gruppo di **fino a 3 domande** della stessa lezione. Una domanda arriva solo dopo la scheda che spiega la risposta: prima quelle sulle schede appena lette, poi quelle rimaste indietro. In alto a destra la domanda dice la sua posizione nel gruppo (*1/3*, *2/3*, …). Alla fine della lezione arrivano, a gruppi, tutte le domande rimaste. Nelle lezioni generate prima del 30/11 la domanda aspetta l'ultima scheda del suo argomento, quindi molte si concentrano a fine lezione finché la lezione non viene rigenerata.
 - **Vero o falso**: si trascina la carta a destra (vero) o a sinistra (falso), oppure si usano i due pulsanti.
 - **Scelta multipla**: un tocco sull'opzione.
 

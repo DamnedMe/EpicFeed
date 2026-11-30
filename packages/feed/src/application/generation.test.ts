@@ -2,9 +2,15 @@ import { describe, expect, it } from 'vitest';
 import type { ContentHash, GenerationStatus } from '@epicfeed/catalog';
 import type { ContentVersionId, LessonId, LessonPartId, UserId } from '@epicfeed/shared';
 import { DomainError } from '@epicfeed/shared';
-import type { LessonFeedDraft } from '../domain/feed.js';
+import type { LessonFeedDocument, LessonFeedDraft } from '../domain/feed.js';
 import { ALIGNMENT_VERSION } from '../domain/alignment.js';
-import { FeedValidationError, computeLessonSourcesHash } from '../domain/feed.js';
+import {
+  FeedValidationError,
+  MIN_FEED_PROMPT_VERSION,
+  comparePromptVersions,
+  computeLessonSourcesHash,
+  isOutdatedFeed,
+} from '../domain/feed.js';
 import type {
   GenerationRepository,
   LessonSources,
@@ -109,6 +115,7 @@ const feed: LessonFeedDraft = {
       explanation: bi('Sì.', 'Yes.'),
       conceptKey: concept,
       difficulty: 1,
+      cardId: 'avl',
     },
     {
       id: 'q2',
@@ -118,6 +125,7 @@ const feed: LessonFeedDraft = {
       explanation: bi('No.', 'No.'),
       conceptKey: concept,
       difficulty: 1,
+      cardId: 'avl',
     },
   ],
   concepts: [{ key: concept, name: bi('Albero AVL', 'AVL tree'), description: bi('BST', 'BST') }],
@@ -129,7 +137,8 @@ const feed: LessonFeedDraft = {
 /** Repository in memoria, che registra le chiamate. */
 class FakeRepository implements GenerationRepository {
   owned: OwnedLesson[] = [];
-  feeds: { lessonId: LessonId; sourcesHash: ContentHash }[] = [];
+  feeds: { lessonId: LessonId; sourcesHash: ContentHash; promptVersion: string }[] = [];
+  stored: LessonFeedDocument | null = null;
   sources: LessonSources | null = sources;
   statusCalls: {
     ids: readonly ContentVersionId[];
@@ -144,6 +153,9 @@ class FakeRepository implements GenerationRepository {
   listVisibleFeeds() {
     return Promise.resolve(this.feeds);
   }
+  loadFeed() {
+    return Promise.resolve(this.stored);
+  }
   loadLessonSources(_user: UserId, id: LessonId) {
     return Promise.resolve(this.sources?.lessonId === id ? this.sources : null);
   }
@@ -157,7 +169,11 @@ class FakeRepository implements GenerationRepository {
   }
   saveLessonFeed(input: NewLessonFeed) {
     this.saved.push(input);
-    return Promise.resolve({ feedId: 'feed-1', created: this.saved.length === 1 });
+    return Promise.resolve({
+      feedId: 'feed-1',
+      created: this.saved.length === 1,
+      replaced: false,
+    });
   }
 }
 
@@ -194,15 +210,58 @@ describe('ListLessonsToGenerate', () => {
       { ...base, lessonId: otherLesson, lessonTitle: 'Da generare' },
     ];
     repo.feeds = [
-      { lessonId, sourcesHash: await computeLessonSourcesHash(lessonSources) },
+      {
+        lessonId,
+        sourcesHash: await computeLessonSourcesHash(lessonSources),
+        promptVersion: MIN_FEED_PROMPT_VERSION,
+      },
       // Un feed vecchio della seconda lezione non conta: le fonti sono cambiate.
-      { lessonId: otherLesson, sourcesHash: hash('0') },
+      { lessonId: otherLesson, sourcesHash: hash('0'), promptVersion: MIN_FEED_PROMPT_VERSION },
     ];
     const result = await new ListLessonsToGenerate(repo).execute(user, 10);
     expect(result.lessons.map((lesson) => lesson.lessonTitle)).toEqual(['Da generare']);
     expect(result.lessons[0]?.partCount).toBe(1);
+    expect(result.lessons[0]?.update).toBe(false);
     expect(result.totals).toEqual({ lessons: 2, ready: 1, toGenerate: 1 });
     expect((await new ListLessonsToGenerate(repo).execute(user, 0)).lessons).toEqual([]);
+  });
+
+  it('rimette tra quelle da generare le lezioni con un feed nato da istruzioni superate', async () => {
+    const repo = new FakeRepository();
+    const lessonSources = [
+      { lessonPartId: videoPart, contentHash: hash('a'), kind: 'video' as const },
+    ];
+    repo.owned = [
+      {
+        lessonId,
+        lessonTitle: 'Vecchia',
+        chapterTitle: 'T',
+        subjectTitle: 'D',
+        sources: lessonSources,
+      },
+    ];
+    repo.feeds = [
+      {
+        lessonId,
+        sourcesHash: await computeLessonSourcesHash(lessonSources),
+        promptVersion: '2026-11-21.2',
+      },
+    ];
+    const result = await new ListLessonsToGenerate(repo).execute(user, 10);
+    expect(result.lessons.map((lesson) => [lesson.lessonTitle, lesson.update])).toEqual([
+      ['Vecchia', true],
+    ]);
+    expect(result.totals).toEqual({ lessons: 1, ready: 0, toGenerate: 1 });
+  });
+});
+
+describe('versioni delle istruzioni', () => {
+  it('confronta data e progressivo come numeri', () => {
+    expect(comparePromptVersions('2026-11-30.10', '2026-11-30.9')).toBeGreaterThan(0);
+    expect(comparePromptVersions('2026-11-21.2', '2026-11-30.1')).toBeLessThan(0);
+    expect(comparePromptVersions('2026-11-30.1', '2026-11-30.1')).toBe(0);
+    expect(isOutdatedFeed('2026-11-21.2')).toBe(true);
+    expect(isOutdatedFeed(MIN_FEED_PROMPT_VERSION)).toBe(false);
   });
 });
 
@@ -214,6 +273,28 @@ describe('ReadLessonForGeneration', () => {
     expect(repo.statusCalls).toEqual([
       { ids: [v1, v2], to: 'generating', from: ['pending', 'failed'] },
     ]);
+    expect(result.previous).toBeNull();
+  });
+
+  it('da rigenerare: indica gli id del feed precedente e lascia la lezione pronta', async () => {
+    const repo = new FakeRepository();
+    repo.stored = {
+      lessonId,
+      sourcesHash: await computeLessonSourcesHash(sources.parts),
+      promptVersion: '2026-11-21.2',
+      generatedAt: '2026-11-22T10:00:00.000Z',
+      cards: feed.cards.map((card) => ({ ...card, video: null })),
+      quiz: feed.quiz,
+      concepts: feed.concepts,
+    };
+    const result = await new ReadLessonForGeneration(repo).execute(user, lessonId);
+    expect(result.previous?.cards.map((card) => card.id)).toEqual(['avl', 'avl-2', 'avl-3']);
+    expect(result.previous?.quiz[0]).toEqual({
+      id: 'q1',
+      question: 'Is an AVL a BST?',
+      conceptKey: 'avl-tree',
+    });
+    expect(repo.statusCalls).toEqual([]);
   });
 
   it('rifiuta una lezione non posseduta', async () => {
@@ -244,7 +325,13 @@ describe('SaveLessonFeed', () => {
       user,
       await input(),
     );
-    expect(result).toEqual({ feedId: 'feed-1', created: true, cards: 3, alignedCards: 3 });
+    expect(result).toEqual({
+      feedId: 'feed-1',
+      created: true,
+      replaced: false,
+      cards: 3,
+      alignedCards: 3,
+    });
     const saved = repo.saved[0];
     expect(saved?.document.generatedAt).toBe('2026-11-21T19:00:00.000Z');
     expect(saved?.document.alignmentVersion).toBe(ALIGNMENT_VERSION);

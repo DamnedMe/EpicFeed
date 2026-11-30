@@ -18,7 +18,12 @@ import type {
   StoredFeedCard,
 } from '../domain/feed.js';
 import { ALIGNMENT_VERSION, alignCardToLesson } from '../domain/alignment.js';
-import { FeedValidationError, checkLessonFeed, computeLessonSourcesHash } from '../domain/feed.js';
+import {
+  FeedValidationError,
+  checkLessonFeed,
+  computeLessonSourcesHash,
+  isOutdatedFeed,
+} from '../domain/feed.js';
 
 /**
  * Casi d'uso della generazione (M2, ADR 0007 e ADR 0013). Li chiama l'API
@@ -90,9 +95,27 @@ export interface GenerationRepository {
    * @param userId - Studente.
    * @returns Lezione e impronta delle fonti di ogni feed.
    */
-  listVisibleFeeds(
+  listVisibleFeeds(userId: UserId): Promise<
+    {
+      readonly lessonId: LessonId;
+      readonly sourcesHash: ContentHash;
+      readonly promptVersion: string;
+    }[]
+  >;
+
+  /**
+   * Carica il feed visibile allo studente per una lezione e un'impronta delle fonti.
+   *
+   * @param userId - Studente.
+   * @param lessonId - Lezione.
+   * @param sourcesHash - Impronta delle fonti.
+   * @returns Il feed salvato, oppure `null` se non c'è.
+   */
+  loadFeed(
     userId: UserId,
-  ): Promise<{ readonly lessonId: LessonId; readonly sourcesHash: ContentHash }[]>;
+    lessonId: LessonId,
+    sourcesHash: ContentHash,
+  ): Promise<LessonFeedDocument | null>;
 
   /**
    * Carica le fonti di una lezione posseduta dallo studente.
@@ -118,14 +141,18 @@ export interface GenerationRepository {
 
   /**
    * Salva il feed, il glossario e lo stato delle versioni in una transazione.
-   * Se esiste già un feed per la stessa lezione e impronta, non cambia nulla.
+   * Se esiste già un feed per la stessa lezione e impronta, lo sostituisce
+   * solo se è nato con istruzioni superate ({@link isOutdatedFeed}); se no non
+   * cambia nulla.
    *
    * @param feed - Feed da salvare.
-   * @returns L'id del feed e se è stato creato ora.
+   * @returns L'id del feed, se è stato creato ora e se ha sostituito un feed superato.
    */
-  saveLessonFeed(
-    feed: NewLessonFeed,
-  ): Promise<{ readonly feedId: string; readonly created: boolean }>;
+  saveLessonFeed(feed: NewLessonFeed): Promise<{
+    readonly feedId: string;
+    readonly created: boolean;
+    readonly replaced: boolean;
+  }>;
 }
 
 /** Stati da cui una versione può passare a `to` (dalle regole del dominio). */
@@ -141,6 +168,8 @@ export interface LessonToGenerate {
   readonly chapterTitle: string;
   readonly subjectTitle: string;
   readonly partCount: number;
+  /** Ha già un feed, nato con istruzioni superate: va rigenerato. */
+  readonly update: boolean;
 }
 
 /** Esito di {@link ListLessonsToGenerate}. */
@@ -191,9 +220,10 @@ export class ListOwnedLessons {
 
 /**
  * Caso d'uso **ListLessonsToGenerate**: le lezioni dello studente che non
- * hanno ancora un feed per le loro fonti attuali. L'impronta delle fonti si
- * calcola qui, con la stessa funzione usata al salvataggio, così "da generare"
- * e "generata" non possono divergere.
+ * hanno ancora un feed per le loro fonti attuali, o che ne hanno uno nato con
+ * istruzioni superate (da rigenerare). L'impronta delle fonti si calcola qui,
+ * con la stessa funzione usata al salvataggio, così "da generare" e
+ * "generata" non possono divergere.
  */
 export class ListLessonsToGenerate {
   /**
@@ -215,17 +245,21 @@ export class ListLessonsToGenerate {
       this.repository.listOwnedLessons(userId),
       this.repository.listVisibleFeeds(userId),
     ]);
-    const generated = new Set(feeds.map((feed) => `${feed.lessonId}:${feed.sourcesHash}`));
+    const versions = new Map(
+      feeds.map((feed) => [`${feed.lessonId}:${feed.sourcesHash}`, feed.promptVersion]),
+    );
     const pending: LessonToGenerate[] = [];
     for (const lesson of owned) {
       const hash = await computeLessonSourcesHash(lesson.sources, this.sha256);
-      if (!generated.has(`${lesson.lessonId}:${hash}`)) {
+      const version = versions.get(`${lesson.lessonId}:${hash}`);
+      if (version === undefined || isOutdatedFeed(version)) {
         pending.push({
           lessonId: lesson.lessonId,
           lessonTitle: lesson.lessonTitle,
           chapterTitle: lesson.chapterTitle,
           subjectTitle: lesson.subjectTitle,
           partCount: lesson.sources.length,
+          update: version !== undefined,
         });
       }
     }
@@ -240,9 +274,44 @@ export class ListLessonsToGenerate {
   }
 }
 
+/**
+ * Feed precedente di una lezione da rigenerare, in breve: gli id da riusare
+ * per le schede e le domande che restano, così il ripasso dello studente
+ * continua sugli stessi elementi.
+ */
+export interface PreviousFeedOutline {
+  readonly promptVersion: string;
+  readonly cards: readonly { readonly id: string; readonly title: string }[];
+  readonly quiz: readonly {
+    readonly id: string;
+    readonly question: string;
+    readonly conceptKey: string;
+  }[];
+}
+
 /** Fonti di una lezione con la loro impronta, pronte per Claude. */
 export interface LessonForGeneration extends LessonSources {
   readonly sourcesHash: ContentHash;
+  /** Il feed da sostituire, se la lezione ne ha uno nato con istruzioni superate. */
+  readonly previous: PreviousFeedOutline | null;
+}
+
+/**
+ * Riduce un feed salvato agli id e ai titoli in inglese (la lingua dell'esame).
+ *
+ * @param feed - Feed salvato.
+ * @returns Il riassunto per Claude.
+ */
+export function outlineFeed(feed: LessonFeedDocument): PreviousFeedOutline {
+  return {
+    promptVersion: feed.promptVersion,
+    cards: feed.cards.map((card) => ({ id: card.id, title: card.title.en })),
+    quiz: feed.quiz.map((item) => ({
+      id: item.id,
+      question: item.question.en,
+      conceptKey: item.conceptKey,
+    })),
+  };
 }
 
 /**
@@ -272,12 +341,18 @@ export class ReadLessonForGeneration {
       throw new DomainError('NOT_FOUND', 'Lezione non trovata tra quelle importate');
     }
     const sourcesHash = await computeLessonSourcesHash(sources.parts, this.sha256);
-    await this.repository.setGenerationStatus(
-      sources.parts.map((part) => part.contentVersionId),
-      'generating',
-      statesLeadingTo('generating'),
-    );
-    return { ...sources, sourcesHash };
+    const existing = await this.repository.loadFeed(userId, lessonId, sourcesHash);
+    const previous =
+      existing !== null && isOutdatedFeed(existing.promptVersion) ? outlineFeed(existing) : null;
+    // Una lezione da rigenerare ha già un feed: resta "pronta" mentre Claude lavora.
+    if (existing === null) {
+      await this.repository.setGenerationStatus(
+        sources.parts.map((part) => part.contentVersionId),
+        'generating',
+        statesLeadingTo('generating'),
+      );
+    }
+    return { ...sources, sourcesHash, previous };
   }
 }
 
@@ -292,8 +367,10 @@ export interface SaveLessonFeedInput {
 /** Esito di {@link SaveLessonFeed}. */
 export interface SaveLessonFeedResult {
   readonly feedId: string;
-  /** `false` se un feed per le stesse fonti esisteva già (vale il primo). */
+  /** `false` se un feed per le stesse fonti esisteva già (vale il primo, se non è superato). */
   readonly created: boolean;
+  /** `true` se ha sostituito un feed nato con istruzioni superate. */
+  readonly replaced: boolean;
   readonly cards: number;
   /** Schede a cui è stato trovato il minuto del video. */
   readonly alignedCards: number;
@@ -374,6 +451,7 @@ export class SaveLessonFeed {
     return {
       feedId: saved.feedId,
       created: saved.created,
+      replaced: saved.replaced,
       cards: cards.length,
       alignedCards: cards.filter((card) => card.video !== null).length,
     };

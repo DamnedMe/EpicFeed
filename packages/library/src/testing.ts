@@ -80,6 +80,7 @@ export const studyFeed: ChapterFeedDraft = {
       },
       conceptKey: heap,
       difficulty: 1,
+      cardId: 'c1',
       answer: false,
     },
     {
@@ -92,6 +93,7 @@ export const studyFeed: ChapterFeedDraft = {
       },
       conceptKey: heap,
       difficulty: 2,
+      cardId: 'c2',
       options: { it: ['Array', 'Lista', 'Grafo'], en: ['Array', 'List', 'Graph'] },
       correctIndex: 0,
     },

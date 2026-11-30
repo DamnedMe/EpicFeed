@@ -39,7 +39,7 @@ export function registerFeedTools(server: McpServer, api: FeedApi, slides: Slide
     {
       title: 'Lezioni da generare',
       description:
-        'Elenca le lezioni EpicFeed importate dallo studente che non hanno ancora schede e quiz, con i totali. È il primo passo quando lo studente chiede di generare le lezioni.',
+        'Elenca le lezioni EpicFeed importate dallo studente che non hanno ancora schede e quiz, o che li hanno creati con istruzioni vecchie (da aggiornare), con i totali. È il primo passo quando lo studente chiede di generare o rigenerare le lezioni.',
       inputSchema: {
         limite: z
           .number()
@@ -63,8 +63,9 @@ export function registerFeedTools(server: McpServer, api: FeedApi, slides: Slide
         } else {
           lines.push('', 'Da generare, in ordine di studio:');
           for (const lesson of result.lessons) {
+            const update = lesson.update === true ? ', da aggiornare' : '';
             lines.push(
-              `- ${lesson.subjectTitle} › ${lesson.chapterTitle} › ${lesson.lessonTitle} (${String(lesson.partCount)} parti) — lessonId: ${lesson.lessonId}`,
+              `- ${lesson.subjectTitle} › ${lesson.chapterTitle} › ${lesson.lessonTitle} (${String(lesson.partCount)} parti${update}) — lessonId: ${lesson.lessonId}`,
             );
           }
           if (totals.toGenerate > result.lessons.length) {
@@ -141,7 +142,9 @@ export function registerFeedTools(server: McpServer, api: FeedApi, slides: Slide
         });
         const verb = saved.created
           ? 'Feed salvato'
-          : 'Questa lezione aveva già un feed (vale il primo)';
+          : saved.replaced === true
+            ? 'Feed aggiornato (sostituisce quello creato con le istruzioni vecchie)'
+            : 'Questa lezione aveva già un feed (vale il primo)';
         return text(
           `${verb}: ${String(saved.cards)} schede, ${String(feed.quiz.length)} domande, ${String(feed.concepts.length)} concetti. Minuto del video trovato per ${String(saved.alignedCards)} schede su ${String(saved.cards)}.`,
         );
@@ -290,6 +293,20 @@ export function formatLesson(lesson: LessonSourcesResponse): string {
     out.push('(ancora vuoto)');
   } else {
     for (const entry of lesson.glossary) out.push(`- ${entry.term} — ${entry.translation}`);
+  }
+  if (lesson.previous) {
+    const { previous } = lesson;
+    out.push(
+      '',
+      `## Feed precedente (istruzioni ${previous.promptVersion}, da aggiornare)`,
+      'Riusa questi id per le schede e le domande che restano sullo stesso argomento.',
+      '',
+      '### Schede',
+      ...previous.cards.map((card) => `- ${card.id}: ${card.title}`),
+      '',
+      '### Domande',
+      ...previous.quiz.map((item) => `- ${item.id} (${item.conceptKey}): ${item.question}`),
+    );
   }
   return out.join('\n');
 }

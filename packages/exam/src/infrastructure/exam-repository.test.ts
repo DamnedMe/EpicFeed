@@ -93,6 +93,7 @@ function draft(readingPart: string): LessonFeedDraft {
     explanation: bi('Sì.', 'Yes.'),
     conceptKey: concept,
     difficulty: 1,
+    cardId: 'a',
   });
   const card = (id: string): LessonFeedDraft['cards'][number] => ({
     id,

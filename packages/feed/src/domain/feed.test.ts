@@ -2,7 +2,12 @@ import { describe, expect, it } from 'vitest';
 import type { ContentHash } from '@epicfeed/catalog';
 import type { LessonPartId } from '@epicfeed/shared';
 import type { ConceptKey, FeedCard, LessonFeedDraft, QuizItem } from './feed.js';
-import { checkLessonFeed, computeLessonSourcesHash, glossaryKey } from './feed.js';
+import {
+  checkLessonFeed,
+  computeLessonSourcesHash,
+  glossaryKey,
+  isCorrectTooLong,
+} from './feed.js';
 
 const PART = '11111111-1111-4111-8111-111111111111' as LessonPartId;
 const OTHER_PART = '22222222-2222-4222-8222-222222222222' as LessonPartId;
@@ -45,6 +50,7 @@ const question: QuizItem = {
   ),
   conceptKey: avl,
   difficulty: 1,
+  cardId: 'avl',
 };
 
 const draft: LessonFeedDraft = {
@@ -76,7 +82,14 @@ const draft: LessonFeedDraft = {
   ],
   quiz: [
     question,
-    { ...question, id: 'q2', kind: 'true_false', answer: true, conceptKey: rotation },
+    {
+      ...question,
+      id: 'q2',
+      kind: 'true_false',
+      answer: true,
+      conceptKey: rotation,
+      cardId: 'rotation-steps',
+    },
   ],
   concepts: [
     {
@@ -212,6 +225,41 @@ describe('checkLessonFeed', () => {
         'quiz[1].options.it',
       ]),
     );
+  });
+
+  it('richiede in cardId una scheda della lezione', () => {
+    const withoutCard: QuizItem = { ...question, cardId: undefined };
+    const result = paths({
+      ...draft,
+      quiz: [withoutCard, { ...question, id: 'q2', cardId: 'nessuna' }],
+    });
+    expect(result).toEqual(['quiz[0].cardId', 'quiz[1].cardId']);
+  });
+
+  it('segnala una risposta giusta molto più lunga delle altre', () => {
+    const long = {
+      ...question,
+      options: {
+        it: ['Altezza sempre O(log n) grazie alle rotazioni', 'Nulla', 'Ordine'],
+        en: ['Height always O(log n) thanks to rotations', 'Nothing', 'Order'],
+      },
+    };
+    expect(isCorrectTooLong(long, 'en')).toBe(true);
+    expect(isCorrectTooLong(question, 'en')).toBe(false);
+    expect(paths({ ...draft, quiz: [long, ...draft.quiz.slice(1)] })).toEqual(['quiz[0].options']);
+  });
+
+  it('segnala quando la giusta è la più lunga in più di metà delle domande', () => {
+    const choice = (id: string, correctIndex: number) => ({
+      ...question,
+      id,
+      options: { it: ['Uno', 'Dueee', 'Tre'], en: ['One', 'Two', 'Three'] },
+      correctIndex,
+    });
+    const longestFirst = [choice('a', 2), choice('b', 2), choice('c', 2), choice('d', 0)];
+    expect(paths({ ...draft, quiz: longestFirst })).toEqual(['quiz']);
+    const balanced = [choice('a', 2), choice('b', 2), choice('c', 0), choice('d', 0)];
+    expect(paths({ ...draft, quiz: balanced })).toEqual([]);
   });
 
   it('segnala i testi lunghi identici nelle due lingue', () => {

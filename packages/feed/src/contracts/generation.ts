@@ -75,6 +75,8 @@ const quizBase = {
   explanation: bilingual(paragraph(600)),
   conceptKey: conceptKeySchema,
   difficulty: z.union([z.literal(1), z.literal(2), z.literal(3)]),
+  /** Scheda che spiega la risposta (assente nei feed generati prima del 2026-11-30). */
+  cardId: slug.optional(),
 };
 
 /** Domanda del quiz: scelta multipla o vero/falso. */
@@ -216,6 +218,8 @@ export const lessonsToGenerateResponseSchema = z.strictObject({
       chapterTitle: z.string(),
       subjectTitle: z.string(),
       partCount: z.number().int().min(0),
+      /** Ha un feed nato con istruzioni superate: va rigenerato. */
+      update: z.boolean().optional(),
     }),
   ),
   totals: z.strictObject({
@@ -270,6 +274,16 @@ export const lessonSourcesResponseSchema = z.strictObject({
     }),
   ),
   glossary: z.array(glossaryEntrySchema),
+  /** Feed da sostituire (istruzioni superate): gli id da riusare per ciò che resta. */
+  previous: z
+    .strictObject({
+      promptVersion: promptVersionSchema,
+      cards: z.array(z.strictObject({ id: z.string(), title: z.string() })),
+      quiz: z.array(
+        z.strictObject({ id: z.string(), question: z.string(), conceptKey: z.string() }),
+      ),
+    })
+    .optional(),
 });
 
 /** Risposta di `GET /api/generation/lessons/:id`. */
@@ -279,6 +293,8 @@ export type LessonSourcesResponse = z.infer<typeof lessonSourcesResponseSchema>;
 export const saveLessonFeedResponseSchema = z.strictObject({
   feedId: z.uuid(),
   created: z.boolean(),
+  /** Ha sostituito un feed nato con istruzioni superate. */
+  replaced: z.boolean().optional(),
   cards: z.number().int().min(0),
   alignedCards: z.number().int().min(0),
 });
