@@ -55,13 +55,13 @@ Corretto:
   predefinito che non è quello dell'app pubblicata: ora il valore predefinito è
   `https://study-feed-steel.vercel.app`.
 
-Da fare nelle impostazioni (non sono nel codice):
+Impostazioni (non sono nel codice), stato al 30/11/2026:
 
-| Dove | Cosa | Perché |
+| Dove | Cosa | Stato |
 | --- | --- | --- |
-| Supabase › Authentication › Attack Protection | Attivare la protezione dalle password trapelate (HaveIBeenPwned), se il piano la offre | Unico avviso del Security Advisor |
-| Supabase › Authentication › Sign In / Providers | Quando tutti gli studenti hanno fatto il primo accesso, valutare di disattivare le nuove iscrizioni | Chi non è in `ALLOWED_EMAILS` non vede dati (RLS e controlli dell'app), ma può creare un utente vuoto; con Google sarebbe più facile |
-| GitHub › Settings › Environments | Ambiente `production` con `DATABASE_URL`, ristretto a `main` | Oggi il limite a `main` sta nel file del workflow |
+| Supabase › Authentication › Attack Protection | Protezione dalle password trapelate (HaveIBeenPwned) | Non disponibile sul piano Free: resta spenta; compensa il minimo di 12 caratteri della password |
+| Supabase › Authentication › Sign In / Providers | Nuove iscrizioni disattivate | Fatto. Per far entrare un nuovo studente: aggiungerlo ad `ALLOWED_EMAILS` e invitarlo da Supabase › Authentication › Users (oppure riaprire le iscrizioni per il tempo del primo accesso) |
+| GitHub › Settings › Environments | Ambiente `production` con `DATABASE_URL`, ristretto a `main` | Fatto |
 
 Aggiunto dopo l'audit: registri di import e generazione cancellati dopo 90
 giorni e *Elimina account* in *Io* (server action `deleteAccount`: sessione
