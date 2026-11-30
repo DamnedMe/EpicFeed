@@ -36,13 +36,14 @@ export default async function ProfilePage() {
             <small>→</small>
           </Link>
           <DeleteAccount />
+          <form action={signOut} className="ef-row-form">
+            <button type="submit" className="ef-row-link ef-accent-row">
+              Esci da EpicFeed
+              <small>↪</small>
+            </button>
+          </form>
         </div>
       </section>
-      <form action={signOut}>
-        <button type="submit" className="ef-link">
-          Esci da EpicFeed
-        </button>
-      </form>
       <AppNav active="profile" />
     </main>
   );

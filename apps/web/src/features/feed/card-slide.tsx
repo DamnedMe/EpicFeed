@@ -8,6 +8,7 @@ import { GestureRecognizer } from './gestures';
 import { Hint } from './hint';
 import { CARD_COPY } from './copy';
 import { formatMinute, type CardEntry } from './model';
+import { useSmoothStage } from './use-smooth-stage';
 
 /** Stato di una scheda nella sessione. */
 export interface CardState {
@@ -110,7 +111,9 @@ function BeatContent({
       return (
         <>
           <h2 className="ef-big sm">{story.title}</h2>
-          <KeyPoint story={story} open={state.blank} onReveal={onReveal} />
+          <div className="ef-enter">
+            <KeyPoint story={story} open={state.blank} onReveal={onReveal} />
+          </div>
           {story.blank && !state.blank ? (
             <Hint touch={copy.tapBlank} keys={copy.keys.blank} />
           ) : null}
@@ -160,7 +163,7 @@ function BeatContent({
           {story.rows.slice(0, shown).map((row, index) => (
             <div
               key={index}
-              className={`ef-row ${index < shown - 1 || beat.kind === 'note' ? 'old' : ''}`}
+              className={`ef-row ${index < shown - 1 || beat.kind === 'note' ? 'old' : 'ef-enter'}`}
             >
               <span className="asp">{row.aspect}</span>
               <div className="cell">{row.left}</div>
@@ -168,7 +171,7 @@ function BeatContent({
             </div>
           ))}
           {beat.kind === 'note' ? (
-            <p className="ef-note">
+            <p className="ef-note ef-enter">
               <Marked text={story.note} terms={terms} />
             </p>
           ) : null}
@@ -223,6 +226,8 @@ export function CardSlide({
   const gestureRef = useRef(onGesture);
   const recognizer = useRef<GestureRecognizer | null>(null);
   const barRef = useRef<HTMLDivElement>(null);
+  const stageRef = useRef<HTMLDivElement>(null);
+  useSmoothStage(stageRef);
 
   useEffect(() => {
     gestureRef.current = onGesture;
@@ -259,6 +264,7 @@ export function CardSlide({
         ))}
       </div>
       <div
+        ref={stageRef}
         className="ef-stage"
         onPointerDown={(event) => {
           if ((event.target as Element).closest('button, a')) return;

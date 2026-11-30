@@ -141,6 +141,12 @@ export const statsSchema = z.object({
 export type Stats = z.infer<typeof statsSchema>;
 export const DEFAULT_STATS: Stats = { points: 0, bestStreak: 0, sessions: 0 };
 
+/** Avanzamento nel feed di una materia (`FeedProgress` del modello). */
+export const progressSchema = z.object({
+  furthest: z.string().max(300).nullable().catch(null),
+  lessons: z.record(z.string().max(64), z.string().max(300)).catch({}),
+});
+
 /** Chiavi usate dal feed. */
 export const STORAGE_KEYS = {
   preferences: 'preferences',
@@ -148,6 +154,8 @@ export const STORAGE_KEYS = {
   stats: 'stats',
   subject: 'subject',
   position: (subjectId: string) => `position:${subjectId}`,
+  /** Ultimo elemento per lezione e punto più avanti raggiunto. */
+  progress: (subjectId: string) => `progress:${subjectId}`,
   feed: (subjectId: string) => `feed:${subjectId}`,
   /** Contenuti d'esame della materia (M4). */
   exam: (subjectId: string) => `exam:${subjectId}`,

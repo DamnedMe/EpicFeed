@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import type { FeedLesson, SubjectFeed } from './model';
 import {
+  advanceProgress,
   buildEntries,
   chapterIndex,
+  EMPTY_PROGRESS,
   entryKey,
   feedPreview,
   formatMinute,
@@ -135,9 +137,24 @@ describe('chapterIndex e resumeIndex', () => {
     const index = chapterIndex(feed, entries);
     expect(index.map((chapter) => chapter.start)).toEqual([0, 4, null]);
     expect(index[0]?.lessons).toEqual([
-      { lessonId: id(1), title: 'Lezione 1', start: 0, cards: 3 },
-      { lessonId: id(2), title: 'Lezione 2', start: null, cards: 0 },
+      { lessonId: id(1), title: 'Lezione 1', start: 0, cards: 3, entries: 4, resume: null },
+      { lessonId: id(2), title: 'Lezione 2', start: null, cards: 0, entries: 0, resume: null },
     ]);
+  });
+
+  it('ricorda dove si era in ogni lezione e il punto più avanti raggiunto', () => {
+    let progress = advanceProgress(EMPTY_PROGRESS, entries, 2);
+    progress = advanceProgress(progress, entries, 5);
+    // Un salto indietro cambia la lezione corrente ma non il punto più avanti.
+    progress = advanceProgress(progress, entries, 1);
+    expect(progress.furthest).toBe(entries[5]?.key);
+    expect(advanceProgress(progress, entries, 1)).toBe(progress);
+    const index = chapterIndex(feed, entries, progress);
+    expect(index[0]?.lessons[0]?.resume).toBe(1);
+    expect(index[1]?.lessons.find((lesson) => lesson.start !== null)?.resume).toBe(5);
+    // Una chiave che non esiste più (feed rigenerato) non conta.
+    const stale = chapterIndex(feed, entries, { furthest: null, lessons: { [id(1)]: 'sparita' } });
+    expect(stale[0]?.lessons[0]?.resume).toBeNull();
   });
 
   it('riprende dall’elemento salvato, o dall’inizio', () => {

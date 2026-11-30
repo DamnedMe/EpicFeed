@@ -272,12 +272,27 @@ test('Capitolo salta a una lezione e segnala quelle da generare', async ({ page 
   await page.getByRole('button', { name: /scegli capitolo o lezione/ }).click();
   const sheet = page.getByRole('dialog', { name: 'Data Structures and Algorithms' });
   await expect(sheet.getByRole('button', { name: /Binary trees/ })).toBeDisabled();
-  await expect(sheet.getByRole('button', { name: /Linked Lists/ })).toHaveAttribute(
-    'aria-current',
-    'true',
-  );
+  await expect(sheet.locator('[aria-current="true"]')).toContainText('Linked Lists');
   await page.keyboard.press('Escape');
   await expect(sheet).toHaveCount(0);
+});
+
+test('dall’indice si riprende la lezione o la si ricomincia, poi si torna dov’ero', async ({
+  page,
+}) => {
+  await open(page);
+  await page.keyboard.press('ArrowDown');
+  await expect(slide(page)).toHaveAttribute('aria-label', /^2 di /);
+  await page.keyboard.press('ArrowDown');
+  await expect(slide(page)).toHaveAttribute('aria-label', /^3 di /);
+  await page.getByRole('button', { name: /scegli capitolo o lezione/ }).click();
+  const sheet = page.getByRole('dialog', { name: 'Data Structures and Algorithms' });
+  await expect(sheet.getByRole('button', { name: /Linked Lists.*riprendi 3\// })).toBeVisible();
+  await sheet.getByRole('button', { name: 'Linked Lists: da capo' }).click();
+  await expect(slide(page)).toHaveAttribute('aria-label', /^1 di /);
+  await page.getByRole('button', { name: "Torna dov'ero rimasto" }).click();
+  await expect(slide(page)).toHaveAttribute('aria-label', /^3 di /);
+  await expect(page.getByRole('button', { name: "Torna dov'ero rimasto" })).toHaveCount(0);
 });
 
 test('da tastiera si studia senza toccare lo schermo', async ({ page }) => {

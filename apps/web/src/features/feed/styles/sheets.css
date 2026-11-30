@@ -87,14 +87,21 @@
 }
 .ef-lesson {
   display: flex;
+  align-items: center;
+  gap: 8px;
+  border-bottom: 1px solid var(--sf-border);
+  color: var(--sf-text);
+}
+.ef-lesson-go {
+  flex: 1;
+  min-width: 0;
+  display: flex;
   justify-content: space-between;
   gap: 10px;
-  width: 100%;
-  padding: 10px 6px;
+  padding: 12px 6px;
   border: 0;
-  border-bottom: 1px solid var(--sf-border);
   background: none;
-  color: var(--sf-text);
+  color: inherit;
   font: 500 14.5px var(--sf-font-body);
   text-align: left;
   cursor: pointer;
@@ -102,11 +109,71 @@
 .ef-lesson.current {
   color: var(--sf-accent-text);
 }
-.ef-lesson:disabled {
+.ef-lesson-go:disabled {
   color: var(--sf-text-muted);
   cursor: default;
 }
-.ef-lesson small {
+.ef-lesson-restart {
+  flex-shrink: 0;
+  min-height: 36px;
+  padding: 0 12px;
+  border: 1px solid var(--sf-border);
+  border-radius: 999px;
+  background: none;
+  color: var(--sf-text);
+  font: 500 12.5px var(--sf-font-body);
+  cursor: pointer;
+}
+/* Torna dov'ero rimasto: in cima all'indice e, dopo un salto, sopra la barra. */
+.ef-return-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  margin: 4px 0 6px;
+  padding: 12px 14px;
+  border: 0;
+  border-radius: 16px;
+  background: var(--sf-accent-fill);
+  color: var(--sf-accent-on-fill);
+  font: 600 15px var(--sf-font-body);
+  text-align: left;
+  cursor: pointer;
+}
+.ef-return-row span {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.ef-return-row small {
+  font: 500 12px var(--sf-font-mono);
+  opacity: 0.85;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ef-return-pill {
+  position: absolute;
+  left: 50%;
+  bottom: calc(86px + env(safe-area-inset-bottom));
+  z-index: 24;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 16px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--sf-accent-fill);
+  color: var(--sf-accent-on-fill);
+  font: 600 14px var(--sf-font-body);
+  white-space: nowrap;
+  box-shadow: 0 8px 30px rgb(0 0 0 / 0.35);
+  animation: ef-fade 0.2s both;
+  cursor: pointer;
+}
+.ef-lesson-go small {
   color: var(--sf-text-muted);
   font: 500 12px var(--sf-font-mono);
   white-space: nowrap;
