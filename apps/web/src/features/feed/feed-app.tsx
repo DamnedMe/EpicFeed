@@ -4,31 +4,27 @@ import type { StudyLanguage } from '@epicfeed/feed';
 import { answerPoints, autoAdvanceMs, beatText, POINTS, SESSION_MS, storyOf } from '@epicfeed/feed';
 import { gradeFromAnswer } from '@epicfeed/review';
 import { useRouter } from 'next/navigation';
-import * as z from 'zod';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { BottomNav } from '@/components/bottom-nav';
 import { recordStudyAnswer } from '@/features/review/record';
 import type { CardState } from './card-slide';
 import { CardSlide } from './card-slide';
 import { SPEECH_LANG } from './copy';
-import { loadFeed, preferredSubjectId, readCachedFeed, rememberFeedCopy } from './feed-client';
 import type { Gesture } from './gestures';
 import { Icon, SavedMark } from './icons';
 import { preferences, savedCards, stats, useLocalValue } from './local-state';
 import type { CardEntry, FeedEntry, SubjectFeed } from './model';
-import { buildEntries, chapterIndex, resumeIndex } from './model';
+import { buildEntries, chapterIndex } from './model';
 import type { SessionSummary } from './overlays';
 import { GestureIntro, SessionEnd } from './overlays';
 import type { QuizAnswer } from './quiz-slide';
 import { QuizSlide } from './quiz-slide';
 import { AskSheet } from '../assistant/ask-sheet';
 import { ActionSheet, ChapterSheet } from './sheets';
-import { readValue, STORAGE_KEYS, writeValue } from './storage';
+import { STORAGE_KEYS, writeValue } from './storage';
 import { useProgressSync } from '@/features/review/sync/engine';
-import type { LoadState } from './feed-fallback';
 import { FeedFallback } from './feed-fallback';
 import { FeedHud } from './feed-hud';
-import type { Session } from './session';
 import { newSession } from './session';
 import { feedKeyAction } from './keys';
 import { AskPanel, focusAskPanel } from '../desktop/ask-panel';
@@ -38,6 +34,7 @@ import { lessonOverview } from '../desktop/lesson-overview';
 import { LessonPanel } from '../desktop/lesson-panel';
 import { TopNav } from '../desktop/top-nav';
 import { useKeyboard } from './use-keyboard';
+import { useFeedLoad } from './use-feed-load';
 import { correctedKey, correctSubject } from './report/apply';
 import type { ReportResult } from './report/report-sheet';
 import { ReportSheet } from './report/report-sheet';
@@ -48,18 +45,6 @@ import { useSpeech } from './use-speech';
 const WINDOW = 2;
 const RING_LENGTH = 81.7;
 const INITIAL_CARD: CardState = { beat: 0, blank: false };
-
-/** Parametri dell'indirizzo: scheda da aprire (da *Salvati*), materia, gesti da rivedere. */
-function readRequest() {
-  const params = new URLSearchParams(window.location.search);
-  const request = {
-    card: params.get('card'),
-    subject: params.get('subject'),
-    gestures: params.get('gesti') === '1',
-  };
-  if (params.size > 0) window.history.replaceState(null, '', window.location.pathname);
-  return request;
-}
 
 function prefersReducedMotion(): boolean {
   return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -87,12 +72,6 @@ export function FeedApp({
   const { speaking, speak, stopSpeaking } = useSpeech();
   const prefs = useLocalValue(preferences);
   const saved = useLocalValue(savedCards);
-  const [load, setLoad] = useState<LoadState>(() =>
-    preview
-      ? { status: 'ready', subjects: [], feed: preview, offline: false }
-      : { status: 'loading' },
-  );
-  const [current, setCurrent] = useState(0);
   const [cards, setCards] = useState<Record<string, CardState>>({});
   const [answers, setAnswers] = useState<Record<string, QuizAnswer>>({});
   const [languages, setLanguages] = useState<Record<string, StudyLanguage>>({});
@@ -105,103 +84,23 @@ export function FeedApp({
   const [notice, setNotice] = useState<{ id: number; text: string } | null>(null);
   const { corrections } = useCorrections();
   const [forcedIntro, setForcedIntro] = useState(false);
-  const [session, setSession] = useState<Session>(() => newSession(0));
   const [ended, setEnded] = useState(false);
   const [minutes, setMinutes] = useState(0);
   const [toast, setToast] = useState<{ id: number; label: string } | null>(null);
   const [flash, setFlash] = useState<number | null>(null);
-  const [attempt, setAttempt] = useState(0);
+  const { load, retry, current, setCurrent, currentRef, session, setSession } = useFeedLoad(
+    preview,
+    () => {
+      setForcedIntro(true);
+    },
+  );
 
   const feedRef = useRef<HTMLDivElement>(null);
   const ringRef = useRef<HTMLDivElement>(null);
-  const currentRef = useRef(0);
   const restoredFor = useRef<string | null>(null);
-  const sessionStarted = useRef(false);
   const scrollFrame = useRef(0);
   /** Contatore per riavviare le animazioni di punti e salvataggio. */
   const nextId = useRef(0);
-  /** Anteprima del server: vale solo per il primo caricamento. */
-  const previewRef = useRef(preview);
-
-  /**
-   * Apre una materia sulla scheda giusta: quella chiesta, altrimenti l'ultima
-   * vista (`position`). La posizione si salva subito, così anche una scheda
-   * aperta da *Salvati* resta il punto da cui riprendere.
-   */
-  const openFeed = useCallback((subjectFeed: SubjectFeed, requestedCard: string | null) => {
-    const positionKey = STORAGE_KEYS.position(subjectFeed.subjectId);
-    const position = requestedCard ?? readValue(positionKey, z.string(), null as string | null);
-    const list = buildEntries(subjectFeed);
-    const index = resumeIndex(list, position);
-    currentRef.current = index;
-    setCurrent(index);
-    if (list[index]) writeValue(positionKey, list[index].key);
-    // La sessione da 5 minuti parte con la prima materia mostrata, non a ogni aggiornamento.
-    if (!sessionStarted.current) {
-      sessionStarted.current = true;
-      setSession(newSession(Date.now()));
-    }
-  }, []);
-
-  // Caricamento: prima la copia sul dispositivo (subito, senza rete), poi la
-  // risposta del server con l'ETag; se la materia è cambiata la si sostituisce
-  // restando sulla scheda che si sta guardando.
-  useEffect(() => {
-    let alive = true;
-    let shown: SubjectFeed | null = null;
-    const request = readRequest();
-    void Promise.resolve().then(() => {
-      if (!alive) return;
-      if (request.gestures) setForcedIntro(true);
-      const subjectId = preferredSubjectId(undefined, request.subject);
-      const cached = subjectId ? readCachedFeed(subjectId) : null;
-      if (!cached) {
-        // Prima apertura: si studia l'anteprima del server finché arriva la materia intera.
-        const first = previewRef.current;
-        previewRef.current = null;
-        if (first) {
-          shown = first;
-          openFeed(first, request.card);
-        }
-        return;
-      }
-      rememberFeedCopy();
-      shown = cached;
-      openFeed(cached, request.card);
-      setLoad({ status: 'ready', subjects: [], feed: cached, offline: false });
-    });
-    void loadFeed((input, init) => fetch(input, init), undefined, request.subject).then(
-      (result) => {
-        if (!alive) return;
-        if (result.status === 'unauthorized') {
-          window.location.assign('/login');
-          return;
-        }
-        if (result.status === 'error' && shown) {
-          // Server irraggiungibile: si continua sulla copia, con l'avviso.
-          setLoad((previous) =>
-            previous.status === 'ready' ? { ...previous, offline: true } : result,
-          );
-          return;
-        }
-        if (result.status === 'ready') {
-          const same =
-            shown?.subjectId === result.feed.subjectId && shown.version === result.feed.version;
-          if (same && shown) {
-            // Stessa materia: si tiene l'oggetto già mostrato (niente ricalcoli né salti).
-            setLoad({ ...result, feed: shown });
-            return;
-          }
-          // Materia nuova o aggiornata: la posizione salvata è la scheda che si stava guardando.
-          openFeed(result.feed, shown ? null : request.card);
-        }
-        setLoad(result);
-      },
-    );
-    return () => {
-      alive = false;
-    };
-  }, [attempt, openFeed]);
 
   const feed = load.status === 'ready' ? load.feed : null;
   // Le correzioni dello studente si applicano qui, sul dispositivo (ADR 0020):
@@ -236,7 +135,7 @@ export function FeedApp({
     if (!feed || !element || restoredFor.current === feed.version) return;
     restoredFor.current = feed.version;
     element.scrollTop = currentRef.current * element.clientHeight;
-  }, [feed]);
+  }, [feed, currentRef]);
 
   // Anello dei 5 minuti: aggiornato dal client ogni pochi secondi.
   useEffect(() => {
@@ -523,12 +422,7 @@ export function FeedApp({
   if (load.status !== 'ready' || !feed) {
     return (
       <div className="ef-app">
-        <FeedFallback
-          load={load}
-          onRetry={() => {
-            setAttempt((value) => value + 1);
-          }}
-        />
+        <FeedFallback load={load} onRetry={retry} />
         {desktop ? <TopNav active="feed" /> : <BottomNav active="feed" />}
       </div>
     );
