@@ -30,6 +30,13 @@ const TOGGLES: { key: Toggle; label: string; hint: string }[] = [
   },
 ];
 
+/** Disposizione (M9): automatica dallo schermo, oppure forzata. */
+const LAYOUTS: readonly { value: Preferences['layout']; label: string }[] = [
+  { value: 'auto', label: 'Auto' },
+  { value: 'phone', label: 'Telefono' },
+  { value: 'desktop', label: 'Desktop' },
+];
+
 /** Scelta tra italiano e inglese. */
 function LanguageChoice({
   label,
@@ -165,6 +172,26 @@ export function ProfilePanel({ theme, accent }: { theme: ThemePreference; accent
               />
             </div>
           ))}
+          <div className="ef-toggle">
+            <span>
+              Disposizione
+              <small>Desktop: pannelli ai lati e tasti al posto dei gesti</small>
+            </span>
+            <div className="ef-seg" role="group" aria-label="Disposizione">
+              {LAYOUTS.map((option) => (
+                <button
+                  key={option.value}
+                  type="button"
+                  aria-pressed={prefs.layout === option.value}
+                  onClick={() => {
+                    setPreference({ layout: option.value });
+                  }}
+                >
+                  {option.label}
+                </button>
+              ))}
+            </div>
+          </div>
           <Link className="ef-row-link" href="/?gesti=1">
             Rivedi i gesti
             <small>→</small>

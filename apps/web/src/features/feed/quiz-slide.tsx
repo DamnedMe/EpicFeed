@@ -4,6 +4,7 @@ import type { StudyLanguage } from '@epicfeed/feed';
 import { POINTS } from '@epicfeed/feed';
 import { useEffect, useRef, useState } from 'react';
 import { CARD_COPY } from './copy';
+import { Hint } from './hint';
 import { swipeAnswer } from './gestures';
 import type { QuizEntry } from './model';
 
@@ -183,7 +184,7 @@ function TrueFalse({ entry, language, answer, onAnswer }: QuizSlideProps) {
           {quiz.question[language]}
         </div>
       </div>
-      <span className="ef-hint">{copy.swipe}</span>
+      <Hint touch={copy.swipe} keys={copy.keys.swipe} />
       <div className="ef-swbtns">
         <button
           type="button"
@@ -231,9 +232,12 @@ export function QuizSlide(props: QuizSlideProps) {
         <h2 className="ef-big sm">{props.entry.quiz.question[props.language]}</h2>
       )}
       {isTrueFalse ? <TrueFalse {...props} /> : <MultipleChoice {...props} />}
-      {props.answer !== undefined && props.continueHint !== null ? (
-        <span className="ef-hint">{props.continueHint ?? `${copy.nextCard} ↑`}</span>
-      ) : null}
+      {props.answer === undefined || props.continueHint === null ? null : props.continueHint !==
+        undefined ? (
+        <span className="ef-hint">{props.continueHint}</span>
+      ) : (
+        <Hint touch={`${copy.nextCard} ↑`} keys={copy.keys.next} />
+      )}
       {props.onActions ? (
         <div className="ef-a11y">
           <button type="button" onClick={props.onActions}>

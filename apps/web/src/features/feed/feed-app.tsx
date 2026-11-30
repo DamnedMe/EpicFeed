@@ -13,7 +13,7 @@ import { CardSlide } from './card-slide';
 import { SPEECH_LANG } from './copy';
 import { loadFeed, preferredSubjectId, readCachedFeed, rememberFeedCopy } from './feed-client';
 import type { Gesture } from './gestures';
-import { SavedMark } from './icons';
+import { Icon, SavedMark } from './icons';
 import { preferences, savedCards, stats, useLocalValue } from './local-state';
 import type { CardEntry, FeedEntry, SubjectFeed } from './model';
 import { buildEntries, chapterIndex, resumeIndex } from './model';
@@ -30,6 +30,13 @@ import { FeedFallback } from './feed-fallback';
 import { FeedHud } from './feed-hud';
 import type { Session } from './session';
 import { newSession } from './session';
+import { feedKeyAction } from './keys';
+import { AskPanel, focusAskPanel } from '../desktop/ask-panel';
+import { KeysSheet } from '../desktop/keys-sheet';
+import { useDesktopLayout, useLessonPanel } from '../desktop/layout';
+import { lessonOverview } from '../desktop/lesson-overview';
+import { LessonPanel } from '../desktop/lesson-panel';
+import { TopNav } from '../desktop/top-nav';
 import { useKeyboard } from './use-keyboard';
 import { correctedKey, correctSubject } from './report/apply';
 import type { ReportResult } from './report/report-sheet';
@@ -89,7 +96,12 @@ export function FeedApp({
   const [cards, setCards] = useState<Record<string, CardState>>({});
   const [answers, setAnswers] = useState<Record<string, QuizAnswer>>({});
   const [languages, setLanguages] = useState<Record<string, StudyLanguage>>({});
-  const [sheet, setSheet] = useState<'actions' | 'chapters' | 'report' | 'ask' | null>(null);
+  const [sheet, setSheet] = useState<'actions' | 'chapters' | 'report' | 'ask' | 'keys' | null>(
+    null,
+  );
+  // Modalità desktop (M9): pannelli ai lati e tasti al posto dei gesti.
+  const desktop = useDesktopLayout();
+  const [panelOpen, togglePanel] = useLessonPanel();
   const [notice, setNotice] = useState<{ id: number; text: string } | null>(null);
   const { corrections } = useCorrections();
   const [forcedIntro, setForcedIntro] = useState(false);
@@ -448,18 +460,32 @@ export function FeedApp({
 
   // Tastiera: le stesse azioni dei gesti.
   useKeyboard((event) => {
-    if (sheet || ended || !entry) return;
+    if (sheet || ended || !entry || event.metaKey || event.ctrlKey || event.altKey) return;
     const target = event.target as HTMLElement | null;
-    if (target?.closest('input, textarea, select, button, a')) return;
-    const key = event.key.toLowerCase();
-    if (key === 'arrowright' || key === ' ') advance(current, 1, true);
-    else if (key === 'arrowleft') advance(current, -1, true);
-    else if (key === 'arrowdown' || key === 'pagedown' || key === 'j') scrollToIndex(current + 1);
-    else if (key === 'arrowup' || key === 'pageup' || key === 'k') scrollToIndex(current - 1);
-    else if (key === 's' && entry.type === 'card') save(entry, true);
-    else if (key === 'a') setSheet('actions');
-    else return;
+    if (target?.closest('input, textarea, select, [contenteditable="true"]')) return;
+    // Su un pulsante o un link Spazio e Invio restano i loro.
+    if (target?.closest('button, a') && (event.key === ' ' || event.key === 'Enter')) return;
+    const action = feedKeyAction(event.key, entry, answers[entry.key] !== undefined, desktop);
+    if (!action) return;
     event.preventDefault();
+    if (action.type === 'beat') advance(current, action.step, true);
+    else if (action.type === 'scroll') scrollToIndex(current + action.step);
+    else if (action.type === 'save' && entry.type === 'card') save(entry, true);
+    else if (action.type === 'actions') setSheet('actions');
+    else if (action.type === 'panel') togglePanel();
+    else if (action.type === 'help') setSheet('keys');
+    else if (action.type === 'ask') {
+      stopSpeaking();
+      if (desktop) focusAskPanel();
+      else setSheet('ask');
+    } else if (action.type === 'answer' && entry.type === 'quiz') {
+      const quiz = entry.quiz;
+      const correct =
+        quiz.kind === 'multiple_choice'
+          ? action.answer === quiz.correctIndex
+          : action.answer === quiz.answer;
+      onAnswer(entry, action.answer, correct);
+    }
   });
 
   // Avanzamento automatico alla velocità di lettura (facoltativo, da Io).
@@ -503,13 +529,13 @@ export function FeedApp({
             setAttempt((value) => value + 1);
           }}
         />
-        <BottomNav active="feed" />
+        {desktop ? <TopNav active="feed" /> : <BottomNav active="feed" />}
       </div>
     );
   }
 
-  return (
-    <div className="ef-app" data-motion={prefs.animations ? undefined : 'off'}>
+  const stage = (
+    <>
       <FeedHud
         title={entry ? `${entry.chapterTitle} · ${entry.lessonTitle}` : feed.title}
         showPoints={prefs.points}
@@ -579,8 +605,53 @@ export function FeedApp({
           );
         })}
       </main>
+    </>
+  );
+  const overview =
+    desktop && shownFeed ? lessonOverview(shownFeed, entries, current, languageOf(entry)) : null;
 
-      <BottomNav active="feed" />
+  return (
+    <div
+      className={desktop ? 'ef-app ef-desk' : 'ef-app'}
+      data-motion={prefs.animations ? undefined : 'off'}
+      data-panel={desktop ? (panelOpen ? 'open' : 'closed') : undefined}
+    >
+      {desktop ? (
+        <>
+          <TopNav
+            active="feed"
+            end={
+              <button
+                type="button"
+                className="ef-desk-keys"
+                onClick={() => {
+                  setSheet('keys');
+                }}
+              >
+                <Icon name="keyboard" />
+                Tasti
+              </button>
+            }
+          />
+          <LessonPanel
+            overview={overview}
+            open={panelOpen}
+            onToggle={togglePanel}
+            onChapters={() => {
+              setSheet('chapters');
+            }}
+          />
+          <div className="ef-desk-center">{stage}</div>
+          {shownFeed ? (
+            <AskPanel feed={shownFeed} entry={entry} language={languageOf(entry)} />
+          ) : null}
+        </>
+      ) : (
+        <>
+          {stage}
+          <BottomNav active="feed" />
+        </>
+      )}
 
       {toast ? (
         <div
@@ -665,7 +736,7 @@ export function FeedApp({
           }}
         />
       ) : null}
-      {sheet === 'ask' && entry && shownFeed ? (
+      {sheet === 'ask' && !desktop && entry && shownFeed ? (
         <AskSheet
           feed={shownFeed}
           entry={entry}
@@ -708,7 +779,22 @@ export function FeedApp({
           }}
         />
       ) : null}
-      {showIntro ? (
+      {sheet === 'keys' ? (
+        <KeysSheet
+          onClose={() => {
+            setSheet(null);
+          }}
+        />
+      ) : null}
+      {showIntro && desktop ? (
+        <KeysSheet
+          onClose={() => {
+            setForcedIntro(false);
+            preferences.set((previous) => ({ ...previous, introSeen: true }));
+          }}
+        />
+      ) : null}
+      {showIntro && !desktop ? (
         <GestureIntro
           onDone={() => {
             setForcedIntro(false);

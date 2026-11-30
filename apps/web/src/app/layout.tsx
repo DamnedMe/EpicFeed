@@ -16,6 +16,7 @@ import '@/features/review/review.css';
 import '@/features/library/library.css';
 import '@/features/exam/exam.css';
 import '@/features/assistant/assistant.css';
+import '@/features/desktop/desktop.css';
 
 // Font self-hosted da next/font: scaricati alla build, serviti dall'app (CSP `font-src 'self'`).
 const display = Space_Grotesk({

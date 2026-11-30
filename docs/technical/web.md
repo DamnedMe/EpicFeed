@@ -130,6 +130,14 @@ Le regole pure stanno in `@epicfeed/feed` ([core.md](core.md#feed-di-studio)): `
 - Pulsanti, voci della barra e righe di *Io* reagiscono subito alla pressione (`:active`), senza l'evidenziazione dei browser mobili.
 - La barra in basso è in vetro su un fondo quasi pieno (90% del colore di fondo) con sfocatura. In CSS si scrive solo `backdrop-filter`: con anche la forma `-webkit-` Lightning CSS teneva solo quella, e Chrome restava senza sfocatura.
 
+### Modalità desktop (M9, `src/features/desktop`)
+- `layout.ts`: `useDesktopLayout()` unisce la scelta di *Io* (`preferences.layout`: `auto`, `phone`, `desktop`) e la media query `(min-width: 1024px) and (pointer: fine)`; `useLessonPanel()` legge `preferences.lessonPanel` (`null` = aperto solo con `(min-width: 1280px)`). Sul server e al primo render vale il layout del telefono.
+- `FeedApp` con il layout desktop aggiunge a `.ef-app` la classe `.ef-desk` (griglia: barra in alto `TopNav`, `LessonPanel` a sinistra, feed al centro largo al massimo 640 px, `AskPanel` a destra) e `data-panel` per la larghezza del pannello. Stili in `desktop.css`.
+- `lesson-overview.ts`: riepilogo puro della lezione visibile per il pannello. `ask-panel.tsx` usa `AskConversation` (la conversazione senza foglio, estratta da `ask-sheet.tsx`) con `key` = scheda visibile.
+- Tasti: `features/feed/keys.ts` (`feedKeyAction`, funzione pura) traduce il tasto in un'azione; i numeri e le frecce rispondono solo alle domande senza risposta. `FEED_KEYS` alimenta il foglio *Tasti* (`keys-sheet.tsx`).
+- Inviti nelle schede: `Hint` rende sia la forma per il tocco sia quella per i tasti; il CSS sotto `.ef-desk` mostra la seconda.
+- Test: progetto Playwright `desktop` (1440×900, mouse) con `e2e/desktop.spec.ts`; il banco di prova è servito da `e2e/serve.ts`, condiviso con i test sul telefono.
+
 ## Ripasso (M4)
 Decisioni in [ADR 0017](../decisions/0017-review-and-exam-m4.md); regole pure in `@epicfeed/review` ([core.md](core.md#ripasso)). Il tab `/review` contiene anche la sezione [Esame](#esame-m4) (`#esame`).
 

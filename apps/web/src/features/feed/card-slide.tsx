@@ -5,6 +5,7 @@ import { highlightTerms } from '@epicfeed/feed';
 import { useEffect, useRef } from 'react';
 import type { Gesture } from './gestures';
 import { GestureRecognizer } from './gestures';
+import { Hint } from './hint';
 import { CARD_COPY } from './copy';
 import { formatMinute, type CardEntry } from './model';
 
@@ -101,8 +102,8 @@ function BeatContent({
             </div>
           ) : null}
           <h2 className="ef-big">{story.title}</h2>
-          <span className="ef-hint">{copy.tapToContinue} →</span>
-          <span className="ef-hint">{copy.gestures}</span>
+          <Hint touch={`${copy.tapToContinue} →`} keys={copy.keys.continue} />
+          <Hint touch={copy.gestures} keys={copy.keys.gestures} />
         </>
       );
     case 'key':
@@ -110,7 +111,9 @@ function BeatContent({
         <>
           <h2 className="ef-big sm">{story.title}</h2>
           <KeyPoint story={story} open={state.blank} onReveal={onReveal} />
-          {story.blank && !state.blank ? <span className="ef-hint">{copy.tapBlank}</span> : null}
+          {story.blank && !state.blank ? (
+            <Hint touch={copy.tapBlank} keys={copy.keys.blank} />
+          ) : null}
           {story.kind === 'steps' && story.lines.length > 0 ? (
             <p className="ef-context">{story.lines.join(' ')}</p>
           ) : null}
@@ -287,7 +290,9 @@ export function CardSlide({
           terms={entry.card.terms}
           onReveal={onRevealBlank}
         />
-        {beatIndex === beats.length - 1 ? <span className="ef-hint">{copy.nextCard} ↑</span> : null}
+        {beatIndex === beats.length - 1 ? (
+          <Hint touch={`${copy.nextCard} ↑`} keys={copy.keys.next} />
+        ) : null}
       </div>
       <div className="ef-a11y">
         <button
