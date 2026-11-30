@@ -26,7 +26,7 @@ export default async function LessonsPage() {
 
   if (lessons.length === 0) {
     return (
-      <Shell title="Le mie lezioni">
+      <Shell title="Le mie lezioni" section="lessons">
         <div className="glass flex flex-col gap-3 rounded-card p-5 text-sm">
           <p>Non hai ancora importato lezioni.</p>
           <ol className="list-decimal space-y-1 pl-5 text-muted">
@@ -51,7 +51,7 @@ export default async function LessonsPage() {
     bySubject.set(key, [...(bySubject.get(key) ?? []), lesson]);
   }
   return (
-    <Shell title="Le mie lezioni">
+    <Shell title="Le mie lezioni" section="lessons">
       {[...bySubject].map(([subject, items]) => (
         <section key={subject} className="flex flex-col gap-2">
           <h2 className="font-mono text-xs uppercase tracking-wider text-muted">{subject}</h2>
