@@ -41,3 +41,10 @@ Il libro è visibile solo a te.
 - In fondo: **Capitolo successivo**, se è già pronto.
 
 Le risposte alle domande dei libri entrano nel **Ripasso**, con il filtro **Libri** in alto ([Ripasso](review.md)). Il punto di lettura e i capitoli letti viaggiano con la copia cifrata dei progressi, quindi riprendi dallo stesso punto sul telefono e sul PC; i passaggi salvati restano sul dispositivo. Un capitolo già aperto si rilegge anche senza rete. La libreria mostra **Continua** con l'ultimo libro aperto e, per i libri pronti, la percentuale letta.
+
+## Dal computer (M9)
+Con il layout desktop il lettore ha tre colonne, come il feed:
+
+- **A sinistra** il libro (titolo, autore, *Scheda del libro*) e l'elenco dei capitoli: quello aperto in evidenza, quelli letti segnati, quelli non ancora pronti spenti. Un clic apre il capitolo. Si chiude in una striscia con il pulsante o con **[**.
+- **Al centro** le schermate del capitolo.
+- **A destra** due schede: **Chiedi**, la conversazione con Claude sulla schermata visibile (con la tua chiave API), e **Pagina**, il paragrafo intero del passaggio con la citazione evidenziata. I pulsanti *Chiedi* e *Pagina* accanto al passaggio portano lì invece di aprire un foglio; **C** porta il cursore nella domanda.

@@ -81,3 +81,59 @@ test('in Io la disposizione si può forzare sul telefono', async ({ page }) => {
   await expect(page.getByRole('complementary', { name: 'Lezione' })).toHaveCount(0);
   await expect(page.locator('.ef-nav')).toBeVisible();
 });
+
+test('il lettore dei libri ha i capitoli a sinistra e Chiedi e Pagina a destra', async ({
+  page,
+}) => {
+  const book = `${ORIGIN}/library/80000000-0000-4000-8000-0000000000aa`;
+  await page.goto(`${book}/read?seed=1`);
+  const slide = page.locator('.ef-slide:not([inert])');
+  await expect(slide.getByRole('heading', { name: 'Heap binari' })).toBeVisible();
+  const side = page.getByRole('complementary', { name: 'Libro' });
+  await expect(side.getByRole('button', { name: /Heap binari/ })).toHaveAttribute(
+    'aria-current',
+    'true',
+  );
+  const right = page.getByRole('complementary', { name: 'Chiedi e Pagina' });
+  await expect(right.getByRole('button', { name: 'Chiedi' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+
+  // Sul passaggio Pagina mostra il paragrafo a destra, senza aprire fogli.
+  await page.keyboard.press('j');
+  await expect(slide.getByText('dalla lettura')).toBeVisible();
+  await page.keyboard.press('j');
+  await expect(slide.getByText('Is a heap always complete?')).toBeVisible();
+  await page.keyboard.press('j');
+  await expect(slide.getByText('Passaggio 1 di 2')).toBeVisible();
+  await slide.getByRole('button', { name: 'Pagina' }).click();
+  await expect(page.getByRole('dialog', { name: 'Pagina' })).toHaveCount(0);
+  await expect(right.getByRole('button', { name: 'Pagina' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  await expect(right.locator('mark')).toHaveText('Un heap binario è un albero quasi completo.');
+  await page.screenshot({ path: 'test-results/desktop-reader.png' });
+
+  // Un clic sul capitolo lo apre; [ chiude il pannello.
+  await side.getByRole('button', { name: /Heapsort/ }).click();
+  await expect(slide.getByRole('heading', { name: 'Heapsort' })).toBeVisible();
+  await page.evaluate(() => {
+    (document.activeElement as HTMLElement | null)?.blur();
+  });
+  await page.keyboard.press('[');
+  await expect(side.getByRole('button', { name: /pannello del libro/ })).toHaveAttribute(
+    'aria-expanded',
+    'false',
+  );
+});
+
+test('Ripasso, Libri e Io hanno la barra in alto al posto di quella in basso', async ({ page }) => {
+  for (const path of ['/review', '/library', '/profile']) {
+    await page.goto(`${ORIGIN}${path}`);
+    await expect(page.getByRole('navigation', { name: 'Sezioni' })).toBeVisible();
+    await expect(page.locator('.ef-nav'), path).toHaveCount(0);
+  }
+  await page.screenshot({ path: 'test-results/desktop-profile.png' });
+});

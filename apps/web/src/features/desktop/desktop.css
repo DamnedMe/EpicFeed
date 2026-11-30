@@ -309,3 +309,93 @@
 .ef-desk .ef-touch-only {
   display: none;
 }
+
+/* Altre pagine in desktop: la barra in alto prende il posto di quella in basso */
+.ef-page:has(> .ef-desk-top) {
+  max-width: 1040px;
+  padding: 84px 32px 48px;
+}
+.ef-page > .ef-desk-top {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 10;
+  background: var(--sf-background);
+}
+/* Pagine a schermo intero (lettore dei libri, attesa): barra in cima, contenuto sotto */
+.ef-app:not(.ef-desk):has(> .ef-desk-top) {
+  left: 0;
+  right: 0;
+  width: auto;
+  transform: none;
+  border-inline: 0;
+}
+.ef-app:not(.ef-desk) > .ef-desk-top {
+  order: -1;
+}
+
+/* Lettore dei libri in desktop: libro e capitoli a sinistra, Chiedi e Pagina a destra */
+.ef-reader.ef-reader-desk {
+  --ef-side-w: 264px;
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: var(--ef-side-w) minmax(0, 1fr) clamp(320px, 28vw, 420px);
+  grid-template-areas: 'side center ask';
+}
+.ef-reader.ef-reader-desk[data-panel='closed'] {
+  --ef-side-w: 52px;
+}
+.ef-reader-center {
+  grid-area: center;
+  min-height: 0;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+}
+.ef-reader-center > * {
+  width: 100%;
+  max-width: 640px;
+  margin-inline: auto;
+}
+.ef-reader-center > .ef-feed {
+  flex: 1;
+}
+.ef-desk-chapters {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.ef-desk-chapters button {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: 8px;
+  text-align: left;
+  font-size: 14px;
+  color: var(--sf-text-muted);
+  cursor: pointer;
+}
+.ef-desk-chapters button:hover:not(:disabled) {
+  color: var(--sf-text);
+  background: var(--sf-surface);
+}
+.ef-desk-chapters button[aria-current='true'] {
+  color: var(--sf-text);
+  background: var(--sf-surface);
+  box-shadow: inset 2px 0 0 var(--sf-accent-fill);
+}
+.ef-desk-chapters button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.ef-desk-chapters small {
+  flex: none;
+  font-size: 12px;
+  color: var(--sf-text-muted);
+}

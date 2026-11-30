@@ -1,4 +1,4 @@
-import { BottomNav } from '@/components/bottom-nav';
+import { AppNav } from '@/components/app-nav';
 
 /**
  * Schermata di attesa tra una sezione e l'altra. Next.js la mostra appena si
@@ -14,7 +14,7 @@ export default function Loading() {
         <div className="ef-skeleton" />
         <div className="ef-skeleton w-5/6" />
       </div>
-      <BottomNav />
+      <AppNav />
     </div>
   );
 }

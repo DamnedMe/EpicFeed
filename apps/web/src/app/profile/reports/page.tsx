@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { BottomNav } from '@/components/bottom-nav';
+import { AppNav } from '@/components/app-nav';
 import { ReportsList } from '@/features/feed/report/reports-list';
 import { requireUser } from '@/server/auth';
 
@@ -23,7 +23,7 @@ export default async function ReportsPage() {
         </p>
       </header>
       <ReportsList />
-      <BottomNav active="profile" />
+      <AppNav active="profile" />
     </div>
   );
 }

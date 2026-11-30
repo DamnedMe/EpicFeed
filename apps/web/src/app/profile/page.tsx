@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { BottomNav } from '@/components/bottom-nav';
+import { AppNav } from '@/components/app-nav';
 import { signOut } from '@/app/login/actions';
 import { readAppearance } from '@/server/appearance';
 import { requireUser } from '@/server/auth';
@@ -27,7 +27,7 @@ export default async function ProfilePage() {
           Esci da EpicFeed
         </button>
       </form>
-      <BottomNav active="profile" />
+      <AppNav active="profile" />
     </div>
   );
 }

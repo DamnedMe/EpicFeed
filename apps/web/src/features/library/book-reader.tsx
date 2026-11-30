@@ -37,9 +37,14 @@ import {
   splitContext,
 } from './reader-model';
 import { advancePosition, readingPositions, savedBookItems } from './reading-state';
+import { BookPanel } from './book-panel';
+import { AskConversation } from '../assistant/ask-sheet';
+import { useDesktopLayout, useLessonPanel } from '../desktop/layout';
 
 /** Quante schermate si disegnano intorno a quella visibile. */
 const WINDOW = 2;
+/** Id del campo della domanda nel pannello destro (modalità desktop). */
+const READER_ASK_INPUT = 'reader-ask-question';
 const INITIAL_CARD: CardState = { beat: 0, blank: false };
 
 type BookState =
@@ -96,6 +101,10 @@ export function BookReader({
   const [sheet, setSheet] = useState<ReaderSheet | null>(null);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
+  // Modalità desktop (M9): libro e capitoli a sinistra, Chiedi e Pagina a destra.
+  const desktop = useDesktopLayout();
+  const [panelOpen, togglePanel] = useLessonPanel();
+  const [deskTab, setDeskTab] = useState<'ask' | 'page'>('ask');
 
   const feedRef = useRef<HTMLElement>(null);
   const barRef = useRef<HTMLDivElement>(null);
@@ -269,14 +278,31 @@ export function BookReader({
     else setCards((previous) => ({ ...previous, [item.key]: { ...state, beat: next } }));
   };
 
+  /** Contesto per *Chiedi* sull'elemento: passaggio, scheda o idea del capitolo. */
+  const contextFor = (item: ReaderEntry): StudyContext | null => {
+    if (!book || !chapter) return null;
+    if (item.type === 'passage') return passageContext(book, chapter, item.passage);
+    if (item.type === 'card') return cardContext(book, chapter, item.entry);
+    return ideaContext(book, chapter);
+  };
+
   const ask = (item: ReaderEntry | undefined) => {
     if (!book || !chapter || !item) return;
-    const subtitle = `${book.title} · ${chapter.title}`;
-    if (item.type === 'passage')
-      setSheet({ kind: 'ask', context: passageContext(book, chapter, item.passage), subtitle });
-    else if (item.type === 'card')
-      setSheet({ kind: 'ask', context: cardContext(book, chapter, item.entry), subtitle });
-    else setSheet({ kind: 'ask', context: ideaContext(book, chapter), subtitle });
+    if (desktop) {
+      // In desktop la conversazione è già aperta a destra: ci si porta il cursore.
+      setDeskTab('ask');
+      requestAnimationFrame(() => {
+        document.getElementById(READER_ASK_INPUT)?.focus();
+      });
+      return;
+    }
+    const context = contextFor(item);
+    if (context) setSheet({ kind: 'ask', context, subtitle: `${book.title} · ${chapter.title}` });
+  };
+
+  const showPage = (passage: BookPassage) => {
+    if (desktop) setDeskTab('page');
+    else setSheet({ kind: 'page', passage });
   };
 
   const onGesture = (index: number, gesture: Gesture) => {
@@ -323,7 +349,10 @@ export function BookReader({
   useKeyboard((event) => {
     if (sheet || !entry) return;
     const target = event.target as HTMLElement | null;
-    if (target?.closest('input, textarea, select, button, a')) return;
+    if (event.metaKey || event.ctrlKey || event.altKey) return;
+    if (target?.closest('input, textarea, select, [contenteditable="true"]')) return;
+    // Su un pulsante o un link Spazio e Invio restano i loro.
+    if (target?.closest('button, a') && (event.key === ' ' || event.key === 'Enter')) return;
     const key = event.key.toLowerCase();
     if (key === 'arrowright' || key === ' ') {
       if (entry.type === 'card') advance(current, 1);
@@ -334,6 +363,8 @@ export function BookReader({
     } else if (key === 'arrowdown' || key === 'pagedown' || key === 'j') scrollToIndex(current + 1);
     else if (key === 'arrowup' || key === 'pageup' || key === 'k') scrollToIndex(current - 1);
     else if (key === 's') save(entry, true);
+    else if (key === 'c') ask(entry);
+    else if (key === '[' && desktop) togglePanel();
     else return;
     event.preventDefault();
   });
@@ -375,8 +406,8 @@ export function BookReader({
   const page = entryPage(entry, chapterInfo);
   const readMode = book.mode === 'read';
 
-  return (
-    <div className="ef-reader">
+  const reader = (
+    <>
       <header className="ef-reader-top">
         <Link href={`/library/${bookId}`} className="ef-reader-book" aria-label="Torna al libro">
           <BookCover title={book.title} format={book.format} src={coverUrl(book)} size="tiny" />
@@ -468,7 +499,7 @@ export function BookReader({
                         icon="read"
                         label="Pagina"
                         onClick={() => {
-                          setSheet({ kind: 'page', passage: item.passage });
+                          showPage(item.passage);
                         }}
                       />
                       {readMode ? (
@@ -555,6 +586,76 @@ export function BookReader({
           );
         })}
       </main>
+    </>
+  );
+  const deskContext = desktop && entry ? contextFor(entry) : null;
+  const deskPassage = entry?.type === 'passage' ? entry.passage : null;
+
+  return (
+    <div
+      className={desktop ? 'ef-reader ef-reader-desk' : 'ef-reader'}
+      data-panel={desktop ? (panelOpen ? 'open' : 'closed') : undefined}
+    >
+      {desktop ? (
+        <>
+          <BookPanel
+            book={book}
+            position={chapter.position}
+            open={panelOpen}
+            onToggle={togglePanel}
+            onOpenChapter={openChapter}
+          />
+          <div className="ef-reader-center">{reader}</div>
+          <aside className="ef-desk-ask" aria-label="Chiedi e Pagina">
+            <div className="ef-seg" role="group" aria-label="Pannello">
+              <button
+                type="button"
+                aria-pressed={deskTab === 'ask'}
+                onClick={() => {
+                  setDeskTab('ask');
+                }}
+              >
+                Chiedi
+              </button>
+              <button
+                type="button"
+                aria-pressed={deskTab === 'page'}
+                onClick={() => {
+                  setDeskTab('page');
+                }}
+              >
+                Pagina
+              </button>
+            </div>
+            {deskTab === 'page' ? (
+              deskPassage ? (
+                <PageText
+                  caption={pageCaption(chapter.title, deskPassage.page ?? null)}
+                  passage={deskPassage}
+                  language={book.language}
+                />
+              ) : (
+                <p className="ef-desk-mute">
+                  La pagina compare sui passaggi chiave: il paragrafo intero con la citazione
+                  evidenziata.
+                </p>
+              )
+            ) : entry && deskContext ? (
+              <AskConversation
+                key={entry.key}
+                context={deskContext}
+                language={studyLanguage}
+                inputId={READER_ASK_INPUT}
+                withoutKey={<NoKeyNote />}
+                intro="Fai una domanda su questa schermata: la risposta parte dal testo del libro."
+                source="con il testo del libro"
+              />
+            ) : null}
+          </aside>
+        </>
+      ) : (
+        reader
+      )}
 
       {sheet?.kind === 'page' ? (
         <PageSheet
@@ -572,15 +673,7 @@ export function BookReader({
           context={sheet.context}
           subtitle={sheet.subtitle}
           language={studyLanguage}
-          withoutKey={
-            <p className="ef-ask-note">
-              Per chiedere su un libro serve la tua chiave API: aggiungila in{' '}
-              <Link href="/profile" className="ef-link">
-                Io › Assistente
-              </Link>
-              . Le domande in coda per Claude Desktop valgono solo per le lezioni.
-            </p>
-          }
+          withoutKey={<NoKeyNote />}
           intro="Fai una domanda su questo passaggio: la risposta parte dal testo del libro."
           source="con il testo del libro"
           onClose={() => {
@@ -670,18 +763,53 @@ function PageSheet({
   language: string;
   onClose: () => void;
 }) {
+  return (
+    <Sheet title="Pagina" subtitle={pageCaption(chapterTitle, page)} onClose={onClose}>
+      <PageText passage={passage} language={language} />
+    </Sheet>
+  );
+}
+
+function pageCaption(chapterTitle: string, page: number | null): string {
+  return page === null ? chapterTitle : `${chapterTitle} · p. ${String(page)}`;
+}
+
+/**
+ * Paragrafo intero del passaggio con la citazione evidenziata.
+ *
+ * @param props.caption - Capitolo e pagina sopra il testo (il foglio li ha già nel titolo).
+ */
+function PageText({
+  caption,
+  passage,
+  language,
+}: {
+  caption?: string;
+  passage: BookPassage;
+  language: string;
+}) {
   const parts = splitContext(passage.context, passage.quote);
   return (
-    <Sheet
-      title="Pagina"
-      subtitle={page === null ? chapterTitle : `${chapterTitle} · p. ${String(page)}`}
-      onClose={onClose}
-    >
+    <>
+      {caption ? <p className="ef-desk-mute">{caption}</p> : null}
       <p className="ef-reader-context" lang={language}>
         {parts.before}
         {parts.match ? <mark>{parts.match}</mark> : null}
         {parts.after}
       </p>
-    </Sheet>
+    </>
+  );
+}
+
+/** Senza chiave API: per i libri non c'è la coda di Claude Desktop. */
+function NoKeyNote() {
+  return (
+    <p className="ef-ask-note">
+      Per chiedere su un libro serve la tua chiave API: aggiungila in{' '}
+      <Link href="/profile" className="ef-link">
+        Io › Assistente
+      </Link>
+      . Le domande in coda per Claude Desktop valgono solo per le lezioni.
+    </p>
   );
 }

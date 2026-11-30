@@ -4,6 +4,7 @@ import type { AccentName, ThemePreference } from '@epicfeed/ui';
 import { accents } from '@epicfeed/ui';
 import Link from 'next/link';
 import { useState, useTransition } from 'react';
+import { useDesktopLayout } from '@/features/desktop/layout';
 import { preferences, savedCards, stats, useLocalValue } from '@/features/feed/local-state';
 import type { Preferences } from '@/features/feed/storage';
 import { saveAppearance } from './actions';
@@ -82,6 +83,7 @@ function LanguageChoice({
 /** Pannello interattivo di *Io*: le scelte valgono subito, senza ricaricare. */
 export function ProfilePanel({ theme, accent }: { theme: ThemePreference; accent: AccentName }) {
   const prefs = useLocalValue(preferences);
+  const desktop = useDesktopLayout();
   const saved = useLocalValue(savedCards);
   const totals = useLocalValue(stats);
   const [appearance, setAppearance] = useState({ theme, accent });
@@ -193,7 +195,7 @@ export function ProfilePanel({ theme, accent }: { theme: ThemePreference; accent
             </div>
           </div>
           <Link className="ef-row-link" href="/?gesti=1">
-            Rivedi i gesti
+            {desktop ? 'Rivedi i tasti' : 'Rivedi i gesti'}
             <small>→</small>
           </Link>
         </div>

@@ -11,7 +11,7 @@ import {
 import { systemClock } from '@epicfeed/shared';
 import Link from 'next/link';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { BottomNav } from '@/components/bottom-nav';
+import { AppNav } from '@/components/app-nav';
 import { Icon } from '../feed/icons';
 import { syncNow, useProgressSync } from '@/features/review/sync/engine';
 import { SyncPanel } from '@/features/review/sync/sync-panel';
@@ -193,7 +193,7 @@ export function ReviewApp({
         />
       )}
       {section === 'review' && syncKey ? <SyncPanel account={account} /> : null}
-      <BottomNav active="review" />
+      <AppNav active="review" />
     </div>
   );
 }
