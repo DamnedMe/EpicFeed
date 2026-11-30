@@ -154,3 +154,7 @@
   color: var(--sf-text-muted);
   font: 500 12px var(--sf-font-mono);
 }
+/* Azione irreversibile (Elimina account) */
+.ef-row-link.ef-danger {
+  color: var(--sf-accent-text);
+}

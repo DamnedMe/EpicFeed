@@ -799,3 +799,30 @@ test.describe('Libri', () => {
     await expect(page.getByText('Ripasso completato')).toBeVisible();
   });
 });
+
+test('Elimina account chiede conferma, poi pulisce il dispositivo', async ({ page }) => {
+  // La pagina di accesso non è nel banco di prova: basta che risponda.
+  await page.route(`${ORIGIN}/login**`, (route) =>
+    route.fulfill({
+      status: 200,
+      body: '<!doctype html><title>Accedi</title>',
+      contentType: 'text/html',
+    }),
+  );
+  await page.goto(`${ORIGIN}/profile`);
+  await page.evaluate(() => {
+    localStorage.setItem('epicfeed-test', '1');
+  });
+  const account = page.getByRole('region', { name: 'Account' });
+  await account.getByRole('button', { name: 'Elimina account' }).click();
+  const confirm = account.getByRole('button', { name: 'Elimina per sempre' });
+  await expect(confirm).toBeDisabled();
+  await account.getByRole('button', { name: 'Annulla' }).click();
+  await expect(confirm).toHaveCount(0);
+
+  await account.getByRole('button', { name: 'Elimina account' }).click();
+  await account.getByLabel('Scrivi ELIMINA per confermare').fill('elimina');
+  await confirm.click();
+  await expect(page).toHaveURL(/\/login\?avviso=eliminato$/);
+  expect(await page.evaluate(() => localStorage.length)).toBe(0);
+});

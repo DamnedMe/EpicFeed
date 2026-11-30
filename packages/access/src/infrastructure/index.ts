@@ -5,5 +5,6 @@
  *
  * @packageDocumentation
  */
+export * from './account.js';
 export * from './import-tokens.js';
 export * from './rate-limiter.js';

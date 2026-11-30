@@ -1,8 +1,9 @@
 # Applica le migrazioni di packages/db al database Supabase.
 # Si avvia a mano (Actions → "Migrazioni database" → Run workflow) e solo da
 # main, così in produzione arriva soltanto ciò che è stato revisionato e unito.
-# La stringa di connessione sta nel segreto DATABASE_URL del repository e non
-# compare mai nei log.
+# Il job gira nell'ambiente `production` (Settings → Environments, ristretto a
+# main): la stringa di connessione sta nel suo segreto DATABASE_URL, oppure in
+# quello del repository, e non compare mai nei log.
 name: Migrazioni database
 
 on:
@@ -20,6 +21,7 @@ jobs:
   migrate:
     name: Applica le migrazioni
     if: github.ref == 'refs/heads/main'
+    environment: production
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:

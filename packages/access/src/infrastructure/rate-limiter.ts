@@ -1,6 +1,12 @@
-import { and, count, eq, gt } from 'drizzle-orm';
+import { and, count, eq, gt, lt } from 'drizzle-orm';
 import { generationEvents, importEvents } from '@epicfeed/db';
 import type { Database } from '@epicfeed/db';
+
+/**
+ * I registri di import e generazione restano 90 giorni (informativa privacy):
+ * a ogni nuova riga si cancellano quelle più vecchie, di tutti gli utenti.
+ */
+export const EVENT_RETENTION_MS = 90 * 24 * 60 * 60 * 1000;
 
 /** Regola del limite: al massimo `limit` import ogni `windowMs` millisecondi. */
 export interface RateLimitRule {
@@ -47,16 +53,18 @@ export class ImportRateLimiter {
   }
 
   /**
-   * Registra un import riuscito.
+   * Registra un import riuscito e cancella le righe oltre i 90 giorni.
    *
    * @param userId - Utente autenticato.
    * @param lessonId - Lezione importata (`null` se non applicabile).
    * @param partCount - Numero di parti importate.
    */
   async record(userId: string, lessonId: string | null, partCount: number): Promise<void> {
+    const now = this.now();
+    await this.db.insert(importEvents).values({ userId, lessonId, partCount, createdAt: now });
     await this.db
-      .insert(importEvents)
-      .values({ userId, lessonId, partCount, createdAt: this.now() });
+      .delete(importEvents)
+      .where(lt(importEvents.createdAt, new Date(now.getTime() - EVENT_RETENTION_MS)));
   }
 }
 
@@ -105,15 +113,17 @@ export class GenerationRateLimiter {
   }
 
   /**
-   * Registra una chiamata.
+   * Registra una chiamata e cancella le righe oltre i 90 giorni.
    *
    * @param userId - Utente autenticato.
    * @param action - Lettura delle fonti, salvataggio del feed o import di slide.
    * @param lessonId - Lezione interessata (`null` per l'elenco).
    */
   async record(userId: string, action: GenerationAction, lessonId: string | null): Promise<void> {
+    const now = this.now();
+    await this.db.insert(generationEvents).values({ userId, action, lessonId, createdAt: now });
     await this.db
-      .insert(generationEvents)
-      .values({ userId, action, lessonId, createdAt: this.now() });
+      .delete(generationEvents)
+      .where(lt(generationEvents.createdAt, new Date(now.getTime() - EVENT_RETENTION_MS)));
   }
 }

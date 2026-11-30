@@ -1,0 +1,49 @@
+/* Termini d'uso e informativa privacy (M8) */
+.ef-legal {
+  font-size: 15px;
+  line-height: 1.6;
+}
+.ef-legal p {
+  margin: 0;
+}
+.ef-legal a:not([class]) {
+  color: var(--sf-accent-text);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.ef-legal ol {
+  margin: 0;
+  padding-left: 1.4em;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  list-style: decimal;
+}
+.ef-legal-table {
+  overflow-x: auto;
+  border: 1px solid var(--sf-border);
+  border-radius: 12px;
+}
+.ef-legal table {
+  width: 100%;
+  min-width: 560px;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+.ef-legal th,
+.ef-legal td {
+  padding: 8px 10px;
+  text-align: left;
+  vertical-align: top;
+  border-bottom: 1px solid var(--sf-border);
+}
+.ef-legal thead th {
+  font-weight: 600;
+  color: var(--sf-text-muted);
+}
+.ef-legal tbody th {
+  font-weight: 500;
+}
+.ef-legal tbody tr:last-child > * {
+  border-bottom: 0;
+}

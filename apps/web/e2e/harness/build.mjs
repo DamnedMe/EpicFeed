@@ -27,11 +27,18 @@ mkdirSync(out, { recursive: true });
 const serverActions = {
   name: 'server-actions',
   setup(builder) {
-    builder.onResolve({ filter: /^\.\/actions$/ }, () => ({ path: 'actions', namespace: 'stub' }));
+    builder.onResolve({ filter: /(^\.\/actions|\/app\/profile\/actions)$/ }, () => ({
+      path: 'actions',
+      namespace: 'stub',
+    }));
     builder.onLoad({ filter: /.*/, namespace: 'stub' }, () => ({
       contents:
         'export async function saveAppearance() {}\n' +
-        'export async function confirmPassword() { return { ok: false, email: null }; }',
+        'export async function confirmPassword() { return { ok: false, email: null }; }\n' +
+        // Cancellazione dell'account: riesce con la parola giusta, come il server.
+        'export async function deleteAccount(text) {\n' +
+        "  return text.trim().toUpperCase() === 'ELIMINA' ? { ok: true } : { ok: false, error: 'Scrivi ELIMINA per confermare.' };\n" +
+        '}',
       loader: 'js',
     }));
   },

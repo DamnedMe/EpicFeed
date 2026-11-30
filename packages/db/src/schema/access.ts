@@ -84,6 +84,8 @@ export const importEvents = pgTable(
     check('import_events_part_count_check', sql`part_count >= 0`),
     // Il limite di frequenza conta gli import recenti di un utente.
     index('import_events_user_created_idx').on(t.userId, t.createdAt),
+    // Cancellazione delle righe oltre i 90 giorni, di tutti gli utenti.
+    index('import_events_created_idx').on(t.createdAt),
     index('import_events_lesson_idx').on(t.lessonId),
     pgPolicy('import_events_select_own', {
       for: 'select',
@@ -110,6 +112,8 @@ export const generationEvents = pgTable(
   },
   (t) => [
     index('generation_events_user_created_idx').on(t.userId, t.createdAt),
+    // Cancellazione delle righe oltre i 90 giorni, di tutti gli utenti.
+    index('generation_events_created_idx').on(t.createdAt),
     index('generation_events_lesson_idx').on(t.lessonId),
     pgPolicy('generation_events_select_own', {
       for: 'select',

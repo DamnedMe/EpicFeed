@@ -76,3 +76,5 @@ Tema scuro, chiaro o automatico, e cinque colori di accento: racing red (predefi
 
 ## Privacy
 I risultati (risposte, errori, ripasso) restano sul dispositivo dello studente. Si possono esportare e reimportare con un file di backup.
+
+**Termini d'uso** e **informativa privacy** sono le pagine pubbliche `/terms` e `/privacy`, linkate dalla pagina di accesso e da *Io › Account*. In *Io › Account* c'è anche **Elimina account**: dopo una conferma (si scrive *ELIMINA*) l'account e tutti i dati personali spariscono dal server e da questo dispositivo, e l'app torna alla pagina di accesso.
