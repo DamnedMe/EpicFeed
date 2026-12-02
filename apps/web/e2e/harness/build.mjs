@@ -126,7 +126,7 @@ const preloads = (script) => {
 const previewScript = (data) =>
   `<script type="application/json" id="ef-preview">${JSON.stringify(data).replace(/</g, '\\u003c')}</script>`;
 const page = (script, markup = '', extra = '') =>
-  `<!doctype html><html lang="it" data-theme="dark" data-accent="racing-red" class="ef-fonts ${fontClasses.join(' ')}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">${fonts}${links}${preloads(script)}</head><body class="min-h-dvh bg-background text-text"><div id="root">${markup}</div>${extra}<script type="module" src="/${script}.js"></script></body></html>`;
+  `<!doctype html><html lang="it" data-theme="dark" data-accent="electric-violet" class="ef-fonts ${fontClasses.join(' ')}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">${fonts}${links}${preloads(script)}</head><body class="min-h-dvh bg-background text-text"><div id="root">${markup}</div>${extra}<script type="module" src="/${script}.js"></script></body></html>`;
 // Worker dei test Python e Pyodide (copiato da `pnpm build` in public/pyodide).
 cpSync(join(app, 'public', 'python-worker.js'), join(out, 'python-worker.js'));
 cpSync(join(app, 'public', 'pyodide'), join(out, 'pyodide'), { recursive: true });

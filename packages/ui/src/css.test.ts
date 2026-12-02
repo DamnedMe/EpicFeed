@@ -9,8 +9,8 @@ describe('renderTokensCss', () => {
     expect(renderTokensCss()).toBe(css);
   });
 
-  it('di default applica tema scuro e Racing red', () => {
-    expect(css).toMatch(/:root \{[^}]*--sf-accent-fill: #E10600;/);
+  it('di default applica tema scuro ed Electric violet', () => {
+    expect(css).toMatch(/:root \{[^}]*--sf-accent-fill: #8F00FF;/);
     expect(css).toMatch(/:root,\n\[data-theme='dark'\] \{[^}]*--sf-background: #0B0B0E;/);
   });
 

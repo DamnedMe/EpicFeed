@@ -38,8 +38,8 @@ function rule(selector: string, lines: string[], indent = ''): string {
  * Genera il foglio `tokens.css` con tutte le variabili del design system.
  *
  * Come si applica:
- * - `<html data-theme="dark|light|auto" data-accent="racing-red|…">`;
- * - senza attributi vale il tema scuro con Racing red (i predefiniti);
+ * - `<html data-theme="dark|light|auto" data-accent="electric-violet|…">`;
+ * - senza attributi vale il tema scuro con Electric violet (i predefiniti);
  * - `auto` segue `prefers-color-scheme` del sistema.
  *
  * @returns Il CSS completo, deterministico (stesso input, stesso output).

@@ -1,12 +1,12 @@
-/* Colori del tema scuro e accento racing red del design system (docs/design-system.md). */
+/* Colori del tema scuro e accento electric violet (predefinito) del design system (docs/design-system.md). */
 :root {
   --bg: #0b0b0e;
   --surface: rgba(255, 255, 255, 0.07);
   --border: rgba(255, 255, 255, 0.12);
   --text: #dce3ea;
   --muted: #98a0a9;
-  --accent: #e10600;
-  --accent-text: #ff4d3d;
+  --accent: #8f00ff;
+  --accent-text: #b266ff;
   color-scheme: dark;
 }
 * {
