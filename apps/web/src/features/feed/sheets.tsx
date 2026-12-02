@@ -13,11 +13,14 @@ import { formatMinute } from './model';
 export function Sheet({
   title,
   subtitle,
+  anchored = false,
   onClose,
   children,
 }: {
   title: string;
   subtitle?: string;
+  /** In desktop si apre in alto a sinistra, sotto il pannello della lezione. */
+  anchored?: boolean;
   onClose: () => void;
   children: ReactNode;
 }) {
@@ -33,7 +36,7 @@ export function Sheet({
     };
   }, [onClose]);
   return (
-    <div className="ef-scrim" onClick={onClose}>
+    <div className={anchored ? 'ef-scrim ef-scrim-anchored' : 'ef-scrim'} onClick={onClose}>
       <div
         ref={ref}
         className="ef-sheet"

@@ -3,47 +3,70 @@ import type { RefObject } from 'react';
 import { Icon } from './icons';
 
 /**
- * Barra in alto del feed: capitolo e lezione (apre l'indice), punti e serie
- * della sessione, anello dei 5 minuti e lingua della scheda.
+ * Barra in alto del feed: corso (apre *Cosa studi oggi?*), lezione (apre
+ * l'indice), punti e serie della sessione, anello dei 5 minuti e lingua della
+ * scheda. La serie compare da 2 risposte giuste di fila, per lasciare spazio
+ * al corso.
  *
- * @param props.title - Capitolo e lezione della scheda visibile.
+ * @param props.course - Sigla e titolo del corso, `null` per non mostrarlo (desktop
+ * con il pannello della lezione aperto, che ha già il corso).
+ * @param props.title - Lezione della scheda visibile.
+ * @param props.label - Capitolo e lezione, per i lettori di schermo.
  * @param props.showPoints - Mostra punti e serie (da Io).
  * @param props.points - Punti della sessione.
  * @param props.streak - Risposte giuste di fila.
  * @param props.minutes - Minuti di sessione trascorsi.
  * @param props.ringRef - Anello: il client ne aggiorna l'avanzamento (`--ef-ring`).
  * @param props.language - Lingua della scheda visibile.
+ * @param props.onCourses - Apre la scelta del corso.
  * @param props.onChapters - Apre l'indice dei capitoli.
  * @param props.onLanguage - Cambia la lingua della scheda.
  */
 export function FeedHud({
+  course,
   title,
+  label,
   showPoints,
   points,
   streak,
   minutes,
   ringRef,
   language,
+  onCourses,
   onChapters,
   onLanguage,
 }: {
+  course: { readonly badge: string; readonly title: string } | null;
   title: string;
+  label: string;
   showPoints: boolean;
   points: number;
   streak: number;
   minutes: number;
   ringRef: RefObject<HTMLDivElement | null>;
   language: StudyLanguage;
+  onCourses: () => void;
   onChapters: () => void;
   onLanguage: () => void;
 }) {
   return (
     <header className="ef-hud">
+      {course ? (
+        <button
+          type="button"
+          className="ef-course-button"
+          onClick={onCourses}
+          aria-label={`Corso ${course.title}: scegli il corso`}
+        >
+          <span>{course.badge}</span>
+          <Icon name="chevron" />
+        </button>
+      ) : null}
       <button
         type="button"
         className="ef-chip"
         onClick={onChapters}
-        aria-label={`${title}: scegli capitolo o lezione`}
+        aria-label={`${label}: scegli capitolo o lezione`}
       >
         <span>{title}</span>
         <Icon name="chevron" />
@@ -56,10 +79,12 @@ export function FeedHud({
               {points}
             </span>
           </span>
-          <span className={`ef-stat ${streak >= 2 ? 'hot' : ''}`} aria-label={`Serie di ${streak}`}>
-            <Icon name="flame" />
-            {streak}
-          </span>
+          {streak >= 2 ? (
+            <span className="ef-stat hot" aria-label={`Serie di ${streak}`}>
+              <Icon name="flame" />
+              {streak}
+            </span>
+          ) : null}
         </>
       ) : null}
       <div ref={ringRef} className="ef-ring" aria-label={`${minutes} minuti su 5`} role="img">

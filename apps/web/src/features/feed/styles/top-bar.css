@@ -96,3 +96,28 @@
     transform: scale(1.35);
   }
 }
+/* Corso nel feed: apre Cosa studi oggi?. */
+.ef-course-button {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  max-width: 76px;
+  padding: 6px 9px;
+  border-radius: 12px;
+  border: 1px solid var(--sf-border);
+  background: color-mix(in srgb, var(--sf-accent-fill) 16%, var(--sf-surface));
+  color: var(--sf-accent-text);
+  font: 700 12px var(--sf-font-mono);
+  cursor: pointer;
+}
+.ef-course-button > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ef-course-button .ef-svg {
+  flex: none;
+  width: 12px;
+  height: 12px;
+}

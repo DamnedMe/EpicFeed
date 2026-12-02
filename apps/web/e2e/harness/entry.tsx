@@ -5,7 +5,7 @@
  */
 import type { StoredCorrection } from '@epicfeed/feed';
 import { initialClaudeStatus } from '@epicfeed/feed';
-import { fixture } from './fixture';
+import { fixture, secondCourse } from './fixture';
 import { mount, readPreview } from './mount';
 import { FeedPage } from './pages';
 
@@ -17,6 +17,20 @@ const subjects = {
       editionLabel: '2024/25',
       lessons: 2,
       lessonsWithFeed: 1,
+    },
+    {
+      subjectId: secondCourse.subjectId,
+      title: secondCourse.title,
+      editionLabel: '2024/25',
+      lessons: 2,
+      lessonsWithFeed: 1,
+    },
+    {
+      subjectId: '00000000-0000-4000-8000-000000000003',
+      title: 'Python Fundamentals',
+      editionLabel: '2025/26',
+      lessons: 3,
+      lessonsWithFeed: 0,
     },
   ],
 };
@@ -86,7 +100,10 @@ window.fetch = (input: RequestInfo | URL, init?: RequestInit) => {
   if (new URL(url, window.location.href).pathname.startsWith('/api/corrections')) {
     return Promise.resolve(correctionsApi(url, init));
   }
-  return Promise.resolve(Response.json(url.endsWith('/api/feed/subjects') ? subjects : fixture));
+  if (url.endsWith('/api/feed/subjects')) return Promise.resolve(Response.json(subjects));
+  return Promise.resolve(
+    Response.json(url.endsWith(secondCourse.subjectId) ? secondCourse : fixture),
+  );
 };
 
 mount(<FeedPage preview={readPreview()} />);

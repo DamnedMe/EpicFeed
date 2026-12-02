@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import * as z from 'zod';
 import type { LoadState } from './feed-fallback';
+import type { StudySubjectSummary } from './feed-client';
 import { loadFeed, preferredSubjectId, readCachedFeed, rememberFeedCopy } from './feed-client';
 import type { SubjectFeed } from './model';
 import { buildEntries, resumeIndex } from './model';
@@ -20,6 +21,22 @@ function readRequest() {
   };
   if (params.size > 0) window.history.replaceState(null, '', window.location.pathname);
   return request;
+}
+
+/** Corsi già noti dallo stato precedente (per la scelta del corso). */
+function knownSubjects(state: LoadState): readonly StudySubjectSummary[] {
+  return state.status === 'ready' || state.status === 'empty' ? state.subjects : [];
+}
+
+/**
+ * Corsi da mostrare dopo un caricamento: offline il server non li manda, e si
+ * tengono quelli già noti invece di restare con il solo corso nel feed.
+ */
+function keepSubjects(
+  result: { readonly subjects: readonly StudySubjectSummary[]; readonly offline: boolean },
+  previous: LoadState,
+): readonly StudySubjectSummary[] {
+  return result.offline && result.subjects.length === 0 ? knownSubjects(previous) : result.subjects;
 }
 
 /**
@@ -94,7 +111,12 @@ export function useFeedLoad(preview: SubjectFeed | null, onGestures: () => void)
       rememberFeedCopy();
       shown = cached;
       openFeed(cached, request.card);
-      setLoad({ status: 'ready', subjects: [], feed: cached, offline: false });
+      setLoad((previous) => ({
+        status: 'ready',
+        subjects: knownSubjects(previous),
+        feed: cached,
+        offline: false,
+      }));
     });
     void loadFeed((input, init) => fetch(input, init), undefined, request.subject).then(
       (result) => {
@@ -115,13 +137,22 @@ export function useFeedLoad(preview: SubjectFeed | null, onGestures: () => void)
             shown?.subjectId === result.feed.subjectId && shown.version === result.feed.version;
           if (same && shown) {
             // Stessa materia: si tiene l'oggetto già mostrato (niente ricalcoli né salti).
-            setLoad({ ...result, feed: shown });
+            const kept = shown;
+            setLoad((previous) => ({
+              ...result,
+              subjects: keepSubjects(result, previous),
+              feed: kept,
+            }));
             return;
           }
           // Materia nuova o aggiornata: la posizione salvata è la scheda che si stava guardando.
           openFeed(result.feed, shown ? null : request.card);
         }
-        setLoad(result);
+        setLoad((previous) =>
+          result.status === 'ready'
+            ? { ...result, subjects: keepSubjects(result, previous) }
+            : result,
+        );
       },
     );
     return () => {
@@ -133,5 +164,17 @@ export function useFeedLoad(preview: SubjectFeed | null, onGestures: () => void)
     setAttempt((value) => value + 1);
   }, []);
 
-  return { load, retry, current, setCurrent, currentRef, session, setSession };
+  /**
+   * Passa a un altro corso: diventa quello preferito e si ricarica il feed,
+   * che riparte dalla copia sul dispositivo (se c'è) e dal punto salvato per
+   * quel corso. Senza copia si vede il caricamento finché arriva dal server.
+   * La sessione da 5 minuti continua.
+   */
+  const switchSubject = useCallback((subjectId: string) => {
+    writeValue(STORAGE_KEYS.subject, subjectId);
+    if (!readCachedFeed(subjectId)) setLoad({ status: 'loading' });
+    setAttempt((value) => value + 1);
+  }, []);
+
+  return { load, retry, switchSubject, current, setCurrent, currentRef, session, setSession };
 }

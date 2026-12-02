@@ -414,3 +414,47 @@
 .ef-shell:has(> .ef-desk-top) > .ef-shell-head {
   display: none;
 }
+
+/* Corso in cima al pannello della lezione: apre Cosa studi oggi? lì sotto. */
+.ef-desk-course {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  margin-top: 6px;
+  padding: 8px 10px;
+  border-radius: 14px;
+  border: 1px solid var(--sf-border);
+  background: var(--sf-surface);
+  color: var(--sf-text);
+  font: 700 14px var(--sf-font-display);
+  text-align: left;
+  cursor: pointer;
+}
+.ef-desk-course > span:not(.ef-course-badge) {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ef-desk-course .ef-course-badge {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  font-size: 11px;
+}
+.ef-desk-course .ef-svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+}
+.ef-desk .ef-scrim-anchored {
+  align-items: flex-start;
+  justify-content: flex-start;
+  padding: 200px 0 0 16px;
+}
+.ef-desk .ef-scrim-anchored .ef-sheet {
+  width: min(400px, 92%);
+  max-height: calc(100% - 220px);
+}
