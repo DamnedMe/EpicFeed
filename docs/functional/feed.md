@@ -41,7 +41,7 @@ Il feed mostra un corso alla volta. Il pulsante con la sigla del corso, in alto 
 - Un corso senza lezioni generate si vede ma non si può scegliere (*generale con Claude Desktop*). Un corso mai aperto su questo dispositivo si scarica quando lo si sceglie; senza connessione si possono scegliere solo i corsi già scaricati.
 - In fondo, *Importa un altro corso dal portale* porta alla pagina dell'estensione.
 - L'app riapre l'ultimo corso scelto su quel dispositivo.
-- Dal computer il corso sta in cima al pannello della lezione e il foglio si apre lì sotto; con il pannello chiuso la sigla torna nella barra del feed.
+- Dal computer il corso sta in cima al pannello della lezione e il foglio si apre al centro, largo, con i corsi affiancati; con il pannello chiuso la sigla torna nella barra del feed.
 
 ## Dal computer (M9)
 Aperta da un computer (finestra larga almeno 1024 px e mouse o trackpad) l'app passa da sola al layout desktop; in *Io › Studio › Disposizione* si sceglie *Auto*, *Telefono* o *Desktop*.

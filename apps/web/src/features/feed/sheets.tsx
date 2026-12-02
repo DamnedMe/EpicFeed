@@ -13,14 +13,14 @@ import { formatMinute } from './model';
 export function Sheet({
   title,
   subtitle,
-  anchored = false,
+  wide = false,
   onClose,
   children,
 }: {
   title: string;
   subtitle?: string;
-  /** In desktop si apre in alto a sinistra, sotto il pannello della lezione. */
-  anchored?: boolean;
+  /** In desktop il foglio è più largo (per esempio i corsi, affiancati). */
+  wide?: boolean;
   onClose: () => void;
   children: ReactNode;
 }) {
@@ -36,10 +36,10 @@ export function Sheet({
     };
   }, [onClose]);
   return (
-    <div className={anchored ? 'ef-scrim ef-scrim-anchored' : 'ef-scrim'} onClick={onClose}>
+    <div className="ef-scrim" onClick={onClose}>
       <div
         ref={ref}
-        className="ef-sheet"
+        className={wide ? 'ef-sheet ef-sheet-wide' : 'ef-sheet'}
         role="dialog"
         aria-modal="true"
         aria-label={title}

@@ -449,12 +449,16 @@
   width: 16px;
   height: 16px;
 }
-.ef-desk .ef-scrim-anchored {
-  align-items: flex-start;
-  justify-content: flex-start;
-  padding: 200px 0 0 16px;
+.ef-desk .ef-sheet-wide {
+  width: min(820px, 92%);
+  max-height: 86%;
 }
-.ef-desk .ef-scrim-anchored .ef-sheet {
-  width: min(400px, 92%);
-  max-height: calc(100% - 220px);
+/* Corsi affiancati: con un corso solo la scheda prende tutta la larghezza. */
+.ef-desk .ef-sheet-wide .ef-courses {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: 12px;
+}
+.ef-desk .ef-sheet-wide .ef-courses > li {
+  display: flex;
 }
