@@ -23,6 +23,9 @@ import { AskSheet } from '../assistant/ask-sheet';
 import { ActionSheet, ChapterSheet, type ReturnPoint } from './sheets';
 import { progressSchema, readValue, STORAGE_KEYS, writeValue } from './storage';
 import { useProgressSync } from '@/features/review/sync/engine';
+import { notifyProgress, onProgress } from '@/features/review/progress-store';
+import { markFeedMove } from './feed-marks';
+import * as z from 'zod';
 import { FeedFallback } from './feed-fallback';
 import { FeedHud } from './feed-hud';
 import { newSession } from './session';
@@ -98,6 +101,8 @@ export function FeedApp({
   const feedRef = useRef<HTMLDivElement>(null);
   const ringRef = useRef<HTMLDivElement>(null);
   const restoredFor = useRef<string | null>(null);
+  /** `true` dopo il primo spostamento in questa apertura del feed. */
+  const movedRef = useRef(false);
   const scrollFrame = useRef(0);
   /** Contatore per riavviare le animazioni di punti e salvataggio. */
   const nextId = useRef(0);
@@ -173,6 +178,26 @@ export function FeedApp({
     recordProgress(currentRef.current);
   }, [feed, currentRef, recordProgress]);
 
+  // Punto arrivato dall'altro dispositivo (ADR 0024): se qui non ci si è
+  // ancora mossi, si riprende da lì; altrimenti resta in Indice › Torna dov'ero.
+  useEffect(() => {
+    if (!feed) return;
+    return onProgress(() => {
+      if (movedRef.current) return;
+      const key = readValue(
+        STORAGE_KEYS.position(feed.subjectId),
+        z.string(),
+        null as string | null,
+      );
+      const index = indexOfKey(entries, key);
+      const element = feedRef.current;
+      if (index === null || index === currentRef.current || !element) return;
+      currentRef.current = index;
+      setCurrent(index);
+      element.scrollTop = index * element.clientHeight;
+    });
+  }, [feed, entries, currentRef, setCurrent]);
+
   // Anello dei 5 minuti: aggiornato dal client ogni pochi secondi.
   useEffect(() => {
     if (!feed) return;
@@ -230,6 +255,10 @@ export function FeedApp({
       setCurrent(index);
       writeValue(STORAGE_KEYS.position(feed.subjectId), entries[index].key);
       recordProgress(index);
+      // Spostamento vero: il punto si sincronizza con gli altri dispositivi.
+      movedRef.current = true;
+      markFeedMove(feed.subjectId);
+      notifyProgress();
       if (returnTo !== null && index >= returnTo) setReturnTo(null);
       stopSpeaking();
       setSession((previous) => ({ ...previous, seen: previous.seen + 1 }));

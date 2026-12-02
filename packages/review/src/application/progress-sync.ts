@@ -36,6 +36,21 @@ export interface ReadingMark {
 /** Punti di lettura per libro. */
 export type ReadingMarks = Readonly<Record<string, ReadingMark>>;
 
+/**
+ * Punto del feed in una materia: la scheda da cui riprendere, il punto più
+ * avanti raggiunto, l'ultimo elemento visto in ogni lezione e la data
+ * dell'ultimo spostamento.
+ */
+export interface FeedMark {
+  readonly position: string;
+  readonly furthest: string | null;
+  readonly lessons: Readonly<Record<string, string>>;
+  readonly updatedAt: string;
+}
+
+/** Punti del feed per materia. */
+export type FeedMarks = Readonly<Record<string, FeedMark>>;
+
 /** Progressi da sincronizzare. */
 export interface ProgressSnapshot {
   readonly version: typeof PROGRESS_SNAPSHOT_VERSION;
@@ -50,6 +65,11 @@ export interface ProgressSnapshot {
    * lo hanno, e un'app precedente lo ignora senza scartare la copia.
    */
   readonly reading?: ReadingMarks | undefined;
+  /**
+   * Punti del feed per materia. Facoltativo come `reading`: le copie scritte
+   * prima non lo hanno.
+   */
+  readonly feed?: FeedMarks | undefined;
 }
 
 /** Copia vuota (dispositivo nuovo). */
@@ -81,14 +101,6 @@ function compareAnswers(a: AnswerRecord, b: AnswerRecord): number {
 }
 
 /**
- * Unisce due copie: tutte le risposte (senza doppioni), tutti i giorni di
- * ripasso, la serie migliore più alta.
- *
- * @param a - Prima copia.
- * @param b - Seconda copia.
- * @returns L'unione, in ordine.
- */
-/**
  * Unisce i punti di lettura: per ogni libro vale il più recente, i capitoli
  * finiti si sommano.
  *
@@ -114,7 +126,35 @@ export function mergeReadingMarks(a: ReadingMarks = {}, b: ReadingMarks = {}): R
 }
 
 /**
+ * Unisce i punti del feed: per ogni materia vale il più recente (si riprende
+ * da dove ci si è spostati per ultimo, su qualunque dispositivo). Le lezioni
+ * che il più recente non ha restano quelle dell'altro.
  *
+ * @param a - Primi punti.
+ * @param b - Secondi punti.
+ * @returns L'unione.
+ */
+export function mergeFeedMarks(a: FeedMarks = {}, b: FeedMarks = {}): FeedMarks {
+  const merged: Record<string, FeedMark> = { ...a };
+  for (const [subjectId, mark] of Object.entries(b)) {
+    const other = merged[subjectId];
+    if (!other) {
+      merged[subjectId] = mark;
+      continue;
+    }
+    const [latest, older] = mark.updatedAt > other.updatedAt ? [mark, other] : [other, mark];
+    merged[subjectId] = { ...latest, lessons: { ...older.lessons, ...latest.lessons } };
+  }
+  return merged;
+}
+
+/**
+ * Unisce due copie: tutte le risposte (senza doppioni), tutti i giorni di
+ * ripasso, la serie migliore più alta, i punti di lettura e del feed più recenti.
+ *
+ * @param a - Prima copia.
+ * @param b - Seconda copia.
+ * @returns L'unione, in ordine.
  */
 export function mergeSnapshots(a: ProgressSnapshot, b: ProgressSnapshot): ProgressSnapshot {
   const answers = new Map<string, AnswerRecord>();
@@ -129,6 +169,7 @@ export function mergeSnapshots(a: ProgressSnapshot, b: ProgressSnapshot): Progre
     reviewDays,
     bestStreak: Math.max(a.bestStreak, b.bestStreak, streak.best),
     reading: mergeReadingMarks(a.reading, b.reading),
+    feed: mergeFeedMarks(a.feed, b.feed),
   };
 }
 
@@ -138,11 +179,12 @@ export function mergeSnapshots(a: ProgressSnapshot, b: ProgressSnapshot): Progre
  *
  * @param merged - Unione.
  * @param base - Copia di partenza.
- * @returns `true` se l'unione ha risposte, giorni, una serie migliore o punti di lettura in più.
+ * @returns `true` se l'unione ha risposte, giorni, una serie migliore o punti di lettura o del feed più recenti.
  */
 export function addsToSnapshot(merged: ProgressSnapshot, base: ProgressSnapshot): boolean {
   const baseKeys = new Set(base.answers.map(answerKey));
   const baseReading = base.reading ?? {};
+  const baseFeed = base.feed ?? {};
   return (
     merged.answers.some((answer) => !baseKeys.has(answerKey(answer))) ||
     merged.reviewDays.some((day) => !base.reviewDays.includes(day)) ||
@@ -153,6 +195,14 @@ export function addsToSnapshot(merged: ProgressSnapshot, base: ProgressSnapshot)
         !other ||
         mark.updatedAt > other.updatedAt ||
         mark.done.some((chapter) => !other.done.includes(chapter))
+      );
+    }) ||
+    Object.entries(merged.feed ?? {}).some(([subjectId, mark]) => {
+      const other = baseFeed[subjectId];
+      return (
+        !other ||
+        mark.updatedAt > other.updatedAt ||
+        Object.keys(mark.lessons).some((lessonId) => !(lessonId in other.lessons))
       );
     })
   );
@@ -264,7 +314,8 @@ export async function syncProgress(
       if (
         local.answers.length === 0 &&
         local.reviewDays.length === 0 &&
-        Object.keys(local.reading ?? {}).length === 0
+        Object.keys(local.reading ?? {}).length === 0 &&
+        Object.keys(local.feed ?? {}).length === 0
       ) {
         return { status: 'synced', revision: null, pulled };
       }

@@ -62,11 +62,11 @@ Gli esercizi d'esame del corso (il materiale *Exam Prep* che sta nello zip delle
 I progressi del ripasso (stato di ogni concetto, storico delle risposte, giorni di ripasso) stanno sul dispositivo, in IndexedDB. In navigazione privata alcuni browser non permettono di salvarli: la schermata lo dice e il ripasso non viene ricordato. Anche le bozze delle risposte agli esercizi, gli ultimi punteggi e la lingua dei suggerimenti restano sul dispositivo; le domande d'esame se ne tiene una copia per usarle offline.
 
 ## Telefono e PC
-I progressi (compresi quelli dei libri e il punto di lettura di ogni libro) si **sincronizzano** tra i dispositivi in forma **cifrata sul dispositivo** ([ADR 0018](../decisions/0018-encrypted-progress-sync.md)): la chiave nasce dalla password nel browser e il server ne conserva una copia che non può leggere.
+I progressi (compresi quelli dei libri, il punto di lettura di ogni libro e il punto nel feed di ogni materia) si **sincronizzano** tra i dispositivi in forma **cifrata sul dispositivo** ([ADR 0018](../decisions/0018-encrypted-progress-sync.md)): la chiave nasce dalla password nel browser e il server ne conserva una copia che non può leggere.
 
 - Si sincronizza da solo: all'apertura del feed e del Ripasso, poco dopo le risposte, alla fine di un ripasso e quando l'app va in secondo piano. In fondo alla home del Ripasso una riga dice *Progressi sincronizzati*, *in attesa della rete* o *non riuscita: riprovo più tardi*.
 - Le risposte date su due dispositivi, anche offline, si sommano: nessuna si perde, e il ripasso di ogni concetto si ricalcola da tutte.
 - All'accesso con la password la chiave si prepara da sola. Se manca (per esempio dopo l'accesso con il codice via email), il Ripasso mostra in cima **Sincronizza telefono e PC**: si scrive la password e si tocca **Sblocca**.
 - Se la password cambia su un dispositivo, sugli altri compare **La password è cambiata**: si scrive quella nuova e i progressi si uniscono. Il dispositivo su cui si è cambiata la password rifà la copia sul server con i suoi progressi.
 - Con un altro account sullo stesso browser i progressi del primo spariscono dal dispositivo, invece di mescolarsi.
-- Punti, salvati, posizione nel feed e preferenze restano sul dispositivo, come prima.
+- Punti, salvati e preferenze restano sul dispositivo, come prima.

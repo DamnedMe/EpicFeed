@@ -218,6 +218,7 @@ Decisioni in [ADR 0018](../decisions/0018-encrypted-progress-sync.md); unione e 
 
 - La chiave si prepara nel form di accesso (`login-form.tsx`) e in quello della password (`password-form.tsx`) **prima** di mandare il form: è l'unico momento in cui il browser ha la password. Se l'accesso o il salvataggio non riescono, la chiave si cancella.
 - Lato server: `src/features/review/api/progress-handler.ts` (handler puri, testati senza Next.js), `progress-deps.ts`, `src/app/api/progress/route.ts`; per Claude Desktop (M6) `progress-generation-handler.ts`, che restituisce la copia cifrata con il token "genera" (`GET /api/generation/progress`); `DrizzleProgressRepository` in `packages/review/src/infrastructure` (lettura con la RLS dello studente, scrittura con `revision = base` e incremento atomico).
+- **Punto del feed** ([ADR 0024](../decisions/0024-feed-position-sync.md)): `src/features/feed/feed-marks.ts` legge e scrive `position:` e `progress:` di ogni materia per la copia (`loadFeedMarks`, `saveFeedMarks`), con la data dell'ultimo spostamento in `ef:feed-moves` (`markFeedMove`, chiamata solo da `onScroll` di `FeedApp`, mai all'apertura). `IndexedDbProgressStore` lo riceve come porta `FeedMarksPort` accanto ai punti di lettura. Dopo un'unione `FeedApp` ascolta `onProgress` e salta al punto arrivato se in questa apertura non ci si è ancora mossi.
 - Nel banco di prova Playwright `confirmPassword` è una funzione vuota e non c'è chiave: la home del Ripasso mostra la richiesta della password, il resto non cambia.
 
 ### PWA e uso senza rete
@@ -230,7 +231,7 @@ Decisioni in [ADR 0018](../decisions/0018-encrypted-progress-sync.md); unione e 
   - API, altre pagine e altri siti: non li tocca. La materia non passa dal service worker: la tiene `feed-client.ts` in `localStorage` e la rivaluta con l'ETag.
   - Le cache hanno la versione nel nome (`epicfeed-shell-v1`, `epicfeed-static-v1`): cambiare `VERSION` le svuota all'attivazione; `skipWaiting` e `clients.claim` fanno valere subito la versione nuova.
 - `next.config.ts` serve `/sw.js` con `Cache-Control: no-cache`, perché il browser controlli sempre se è cambiato; `proxy.ts` esclude `sw.js`, il manifest e le icone (niente sessione né CSP da rinnovare per file statici).
-- Senza rete, quindi, l'app installata si apre sul feed con l'ultima materia scaricata e l'avviso *offline*; punti, salvati e posizione restano sul dispositivo come sempre.
+- Senza rete, quindi, l'app installata si apre sul feed con l'ultima materia scaricata e l'avviso *offline*; punti, salvati e posizione restano sul dispositivo come sempre (la posizione si sincronizza al ritorno della rete).
 
 ## Assistente nell'app (M6)
 Decisioni: [ADR 0021](../decisions/0021-study-assistant-m6.md), scelta 0. Lo studente salva in *Io › Assistente* una propria chiave API di Google Gemini, Anthropic Claude od OpenAI; *Chiedi a Claude* (tieni premuto sulla scheda) risponde nel feed.

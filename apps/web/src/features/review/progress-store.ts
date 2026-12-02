@@ -2,6 +2,7 @@ import type {
   AnswerRecord,
   ConceptReviewState,
   DayStreak,
+  FeedMarks,
   ProgressSnapshot,
   ProgressStore,
   ReadingMarks,
@@ -18,6 +19,7 @@ import {
 } from '@epicfeed/review';
 import * as z from 'zod';
 import { readingPositions, readingPositionsSchema } from '../library/reading-state';
+import { loadFeedMarks, saveFeedMarks } from '../feed/feed-marks';
 
 /**
  * Progressi del ripasso in IndexedDB (M4, ADR 0017): stati FSRS dei concetti,
@@ -137,14 +139,27 @@ export interface ReadingMarksPort {
 
 const NO_READING: ReadingMarksPort = { load: () => ({}), save: () => undefined };
 
+/**
+ * Punti del feed per materia, che stanno in `localStorage` (ADR 0024) e
+ * viaggiano anche loro nella copia cifrata.
+ */
+export interface FeedMarksPort {
+  load(): FeedMarks;
+  save(marks: FeedMarks): void;
+}
+
+const NO_FEED: FeedMarksPort = { load: () => ({}), save: () => undefined };
+
 export class IndexedDbProgressStore implements ProgressStore, SyncableProgressStore {
   /**
    * @param db - Database aperto con {@link openProgressDb}.
    * @param reading - Punti di lettura dei libri da sincronizzare con i progressi.
+   * @param feed - Punti del feed da sincronizzare con i progressi.
    */
   constructor(
     private readonly db: IDBDatabase,
     private readonly reading: ReadingMarksPort = NO_READING,
+    private readonly feed: FeedMarksPort = NO_FEED,
   ) {}
 
   /** @inheritdoc */
@@ -205,7 +220,11 @@ export class IndexedDbProgressStore implements ProgressStore, SyncableProgressSt
     const answers = done(transaction.objectStore(ANSWERS).getAll());
     const days = done(transaction.objectStore(META).get(DAYS_KEY));
     const streak = done(transaction.objectStore(META).get(STREAK_KEY));
-    return { ...toSnapshot(await answers, await days, await streak), reading: this.reading.load() };
+    return {
+      ...toSnapshot(await answers, await days, await streak),
+      reading: this.reading.load(),
+      feed: this.feed.load(),
+    };
   }
 
   /** @inheritdoc */
@@ -223,6 +242,7 @@ export class IndexedDbProgressStore implements ProgressStore, SyncableProgressSt
       const local = {
         ...toSnapshot(answers.result, days.result, streak.result),
         reading: this.reading.load(),
+        feed: this.feed.load(),
       };
       merged = mergeSnapshots(local, remote);
       const reviews = transaction.objectStore(REVIEWS);
@@ -236,6 +256,7 @@ export class IndexedDbProgressStore implements ProgressStore, SyncableProgressSt
     return committed(transaction).then(() => {
       if (!merged) throw new Error('Unione dei progressi non riuscita');
       this.reading.save(merged.reading ?? {});
+      this.feed.save(merged.feed ?? {});
       return merged;
     });
   }
@@ -281,6 +302,14 @@ const readingMarksPort: ReadingMarksPort = {
   },
 };
 
+/** Punti del feed (`ef:position:*`, `ef:progress:*`, `ef:feed-moves`). */
+const feedMarksPort: FeedMarksPort = {
+  load: () => loadFeedMarks(),
+  save: (marks) => {
+    saveFeedMarks(marks);
+  },
+};
+
 let shared: Promise<IndexedDbProgressStore | null> | null = null;
 const listeners = new Set<() => void>();
 
@@ -294,7 +323,7 @@ export function progressStore(): Promise<IndexedDbProgressStore | null> {
   shared ??= (async () => {
     try {
       if (typeof indexedDB === 'undefined') return null;
-      return new IndexedDbProgressStore(await openProgressDb(), readingMarksPort);
+      return new IndexedDbProgressStore(await openProgressDb(), readingMarksPort, feedMarksPort);
     } catch {
       return null;
     }

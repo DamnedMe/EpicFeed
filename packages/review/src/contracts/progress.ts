@@ -83,4 +83,19 @@ export const progressSnapshotSchema = z.object({
     )
     .refine((marks) => Object.keys(marks).length <= 300, 'Troppi libri')
     .optional(),
+  /** Punti del feed per materia; assente nelle copie di prima. */
+  feed: z
+    .record(
+      z.string().max(64),
+      z.object({
+        position: z.string().max(300),
+        furthest: z.string().max(300).nullable(),
+        lessons: z
+          .record(z.string().max(64), z.string().max(300))
+          .refine((lessons) => Object.keys(lessons).length <= 500, 'Troppe lezioni'),
+        updatedAt: z.iso.datetime(),
+      }),
+    )
+    .refine((marks) => Object.keys(marks).length <= 100, 'Troppe materie')
+    .optional(),
 });

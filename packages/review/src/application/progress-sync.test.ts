@@ -12,6 +12,7 @@ import {
   answerKey,
   EMPTY_SNAPSHOT,
   MAX_REVIEW_DAYS,
+  mergeFeedMarks,
   mergeReadingMarks,
   mergeSnapshots,
   replayAnswers,
@@ -284,5 +285,62 @@ describe('punti di lettura dei libri', () => {
     });
     expect(await syncProgress(store, vault)).toMatchObject({ status: 'synced', revision: 1 });
     expect(vault.stored?.reading?.a?.chapter).toBe(0);
+  });
+});
+
+describe('punti del feed', () => {
+  const mark = (position: string, updatedAt: string, lessons: Record<string, string> = {}) => ({
+    position,
+    furthest: position,
+    lessons,
+    updatedAt,
+  });
+
+  it("per ogni materia vale il punto più recente, con le lezioni dell'altro che mancano", () => {
+    const phone = { dsa: mark('l9:c3', '2026-12-02T15:00:00.000Z', { l9: 'l9:c3' }) };
+    const pc = { dsa: mark('l1:c1', '2026-12-01T10:00:00.000Z', { l1: 'l1:c1', l9: 'l9:c0' }) };
+    const merged = mergeFeedMarks(pc, phone);
+    expect(merged.dsa?.position).toBe('l9:c3');
+    expect(merged.dsa?.lessons).toEqual({ l1: 'l1:c1', l9: 'l9:c3' });
+    expect(mergeFeedMarks(phone, pc).dsa?.position).toBe('l9:c3');
+    expect(mergeFeedMarks(undefined, undefined)).toEqual({});
+  });
+
+  it('una copia con solo il punto del feed si scrive sul server', async () => {
+    const local: ProgressSnapshot = {
+      ...EMPTY_SNAPSHOT,
+      feed: { dsa: mark('l9:c3', '2026-12-02T15:00:00.000Z') },
+    };
+    const pushed: ProgressSnapshot[] = [];
+    const store: SyncableProgressStore = {
+      loadSnapshot: () => Promise.resolve(local),
+      mergeSnapshot: () => Promise.resolve(local),
+    };
+    const vault: ProgressVault = {
+      pull: () => Promise.resolve(null),
+      push: (snapshot) => {
+        pushed.push(snapshot);
+        return Promise.resolve({ ok: true, revision: 1 });
+      },
+    };
+    expect((await syncProgress(store, vault)).status).toBe('synced');
+    expect(pushed[0]?.feed?.dsa?.position).toBe('l9:c3');
+  });
+
+  it('addsToSnapshot vede materie nuove e punti più recenti', () => {
+    const base: ProgressSnapshot = {
+      ...EMPTY_SNAPSHOT,
+      feed: { dsa: mark('l1:c1', '2026-12-01T10:00:00.000Z') },
+    };
+    expect(addsToSnapshot(base, base)).toBe(false);
+    expect(
+      addsToSnapshot({ ...base, feed: { dsa: mark('l2:c1', '2026-12-02T10:00:00.000Z') } }, base),
+    ).toBe(true);
+    expect(
+      addsToSnapshot(
+        { ...base, feed: { ...base.feed, web: mark('w', '2026-12-01T10:00:00.000Z') } },
+        base,
+      ),
+    ).toBe(true);
   });
 });
