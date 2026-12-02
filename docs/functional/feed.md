@@ -7,7 +7,7 @@ Una schermata spiega i quattro gesti con piccole animazioni e si chiude con **Ho
 
 ## Cosa si vede
 - In alto a sinistra la **sigla del corso** (per esempio *DSA*): un tocco apre *Cosa studi oggi?*, vedi [Scegliere il corso](#scegliere-il-corso).
-- Accanto, la **lezione** (un tocco apre l'indice: ogni lezione riprende da dove la si era lasciata, con *Da capo* per ricominciarla; in cima *Torna dov'ero rimasto* riporta al punto più avanti raggiunto nel feed, e dopo un salto indietro lo stesso pulsante compare anche sopra la scheda finché non lo si raggiunge), i **punti** della sessione, la **serie** di risposte giuste (compare da 2 in su), l'**anello dei 5 minuti** e il pulsante **IT/EN** della scheda.
+- Accanto, la **lezione** (un tocco apre l'indice: ogni lezione riprende da dove la si era lasciata, con *Da capo* per ricominciarla; in cima *Torna dov'ero rimasto* riporta al punto più avanti raggiunto nel feed, e dopo un salto indietro lo stesso pulsante compare anche sopra la scheda finché non lo si raggiunge), i **punti** della sessione, la **serie** di risposte giuste (compare da 2 in su), l'**anello della sessione** e il pulsante **IT/EN** della scheda.
 - Sotto, la **barra delle battute**: un trattino per ogni battuta della scheda, come nelle storie dei social.
 - In basso, la barra **Feed · Ripasso · Libri · Io**, solo con icone (i nomi restano per i lettori di schermo; Libri è *in arrivo* e spento; Ripasso contiene anche l'Esame, vedi [review.md](review.md)).
 
@@ -96,15 +96,15 @@ Dopo ogni 3 schede arriva un gruppo di **fino a 3 domande** della stessa lezione
 
 La risposta mostra subito quella giusta e la spiegazione. Una risposta giusta vale **10 punti**, più **2 per ogni risposta giusta di fila** oltre la prima (fino a +8). Da M4 ogni risposta entra nel **ripasso** del suo concetto ([review.md](review.md)).
 
-## Sessioni da 5 minuti
-L'anello in alto si riempie in 5 minuti. Passati i 5 minuti, alla scheda successiva compare il riepilogo: punti, minuti, schede viste, risposte giuste e serie migliore, e la sessione si conta tra quelle completate. **Altri 5 minuti** riparte, **Basta per ora** porta a *Io*.
+## Sessioni di studio
+La durata si sceglie in *Io › Studio › Durata della sessione*: 5, 10, 15, 20, 25 o 30 minuti, **20 di base** come un pomodoro ([ADR 0026](../decisions/0026-session-length.md)). L'anello in alto si riempie in quel tempo. Passata la durata, alla scheda successiva compare il riepilogo: punti, minuti, schede viste, risposte giuste e serie migliore, e la sessione si conta tra quelle completate. **Altri N minuti** riparte con la stessa durata, **Basta per ora** porta a *Io*.
 
 ## Lingua
 Le schede partono nella **lingua di studio** e le domande nella **lingua delle domande** (inglese di base, perché l'esame è in inglese), scelte in *Io*. **IT/EN** in alto cambia la lingua della scheda o della domanda che si sta guardando.
 
 ## Io
 - **Aspetto**: tema scuro, chiaro o automatico e uno dei 5 accenti; valgono subito e restano per le visite successive.
-- **Studio**: lingua di studio, lingua delle domande, punti e serie, vibrazione, animazioni (si spengono da sole se il sistema chiede di ridurle), avanzamento automatico alla velocità di lettura, *Rivedi i gesti*.
+- **Studio**: lingua di studio, lingua delle domande, punti e serie, vibrazione, animazioni (si spengono da sole se il sistema chiede di ridurle), avanzamento automatico alla velocità di lettura, durata della sessione (5-30 minuti, 20 di base), disposizione, *Rivedi i gesti*.
 - **I tuoi dati sul dispositivo**: *Salvati* (un tocco riapre il feed su quella scheda), *Le mie segnalazioni*, punti totali, serie migliore, sessioni completate.
 - **Contenuti**: Le mie lezioni, Estensione, Claude Desktop. In cima, *Verifica aggiornamenti* scarica l'ultima versione dell'app e la ricarica (utile quando l'app installata sul telefono resta sulla versione precedente). *Studio › Disposizione* ha il testo sopra e le tre scelte sotto. *Esci da EpicFeed* è l'ultima voce di *Account*, sotto *Elimina account*.
 

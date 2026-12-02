@@ -399,20 +399,34 @@ test('andando in Io e tornando, posizione e punti restano', async ({ page }) => 
   await expect(slide(page).getByText('passo passo')).toBeVisible();
 });
 
-test('la sessione da 5 minuti si conta quando finisce', async ({ page }) => {
+test('la sessione da 20 minuti si conta quando finisce', async ({ page }) => {
   await page.clock.install();
   await open(page);
-  await page.clock.fastForward('05:01');
+  await page.clock.fastForward('19:00');
   await page.keyboard.press('ArrowDown');
-  await expect(page.getByRole('button', { name: 'Altri 5 minuti' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Altri 20 minuti' })).toBeHidden();
+  await page.clock.fastForward('01:01');
+  await page.keyboard.press('ArrowDown');
+  await expect(page.getByRole('button', { name: 'Altri 20 minuti' })).toBeVisible();
   const sessions = () =>
     page.evaluate(
       () =>
         (JSON.parse(localStorage.getItem('ef:stats') ?? '{}') as { sessions?: number }).sessions,
     );
   expect(await sessions()).toBe(1);
-  await page.getByRole('button', { name: 'Altri 5 minuti' }).click();
+  await page.getByRole('button', { name: 'Altri 20 minuti' }).click();
   expect(await sessions()).toBe(1);
+});
+
+test('la durata scelta in Io vale per la sessione', async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem('ef:preferences', JSON.stringify({ sessionMinutes: 5 }));
+  });
+  await page.clock.install();
+  await open(page);
+  await page.clock.fastForward('05:01');
+  await page.keyboard.press('ArrowDown');
+  await expect(page.getByRole('button', { name: 'Altri 5 minuti' })).toBeVisible();
 });
 
 test('Io sul telefono: righe allineate e barra in basso coprente', async ({ page }) => {
@@ -431,6 +445,12 @@ test('Io sul telefono: righe allineate e barra in basso coprente', async ({ page
     expect(Math.abs(a.y - b.y)).toBeLessThan(1);
     expect(b.x + b.width).toBeLessThanOrEqual(width);
   }
+  // Sessione di 20 minuti di base, come un pomodoro.
+  await expect(
+    page
+      .getByRole('group', { name: 'Durata della sessione in minuti' })
+      .getByRole('button', { name: '20 minuti' }),
+  ).toHaveAttribute('aria-pressed', 'true');
   // La barra sfoca e copre quello che scorre sotto.
   const nav = page.locator('.ef-nav');
   const style = await nav.evaluate((element) => {

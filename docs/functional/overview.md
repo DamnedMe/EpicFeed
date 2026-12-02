@@ -40,7 +40,7 @@ Il feed segue la materia **in ordine**, capitolo dopo capitolo, e riparte dall'u
 Per tenere viva l'attenzione:
 - nella frase chiave una **parola è coperta**: prova a ricordarla, poi tocca per scoprirla;
 - ogni 3–4 schede arriva una **domanda** della lezione: vero o falso con uno swipe, scelta multipla con un tocco, con la spiegazione subito;
-- **punti** e **serie** di risposte giuste, **sessioni da 5 minuti** con un riepilogo finale;
+- **punti** e **serie** di risposte giuste, **sessioni di studio** (20 minuti di base, durata a scelta in *Io*) con un riepilogo finale;
 - **Ascolta** legge la battuta ad alta voce, in italiano o in inglese; l'avanzamento può essere automatico, alla velocità di lettura.
 
 Niente pulsanti sulla scheda, solo **gesti** (spiegati al primo avvio e rivedibili dal foglio delle azioni o da *Io*): tocco a destra o a sinistra per la battuta dopo o prima, scorrimento in su per la scheda dopo, **doppio tocco** per salvare, **tieni premuto** per le azioni (Salva, Ascolta, lingua, Fonte e *Guarda sul portale*, Chiedi all'assistente da M6). In alto a destra resta il pulsante **IT/EN**.

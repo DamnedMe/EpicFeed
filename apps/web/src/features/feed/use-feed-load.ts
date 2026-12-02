@@ -42,7 +42,7 @@ function keepSubjects(
 /**
  * Caricamento della materia del feed e scheda da cui partire: prima la copia
  * sul dispositivo, poi il server con l'ETag (estratto da `FeedApp`). Tiene
- * anche la sessione da 5 minuti, che parte con la prima materia mostrata.
+ * anche la sessione di studio, che parte con la prima materia mostrata.
  *
  * @param preview - Prima lezione disegnata dal server, finché non arriva la materia.
  * @param onGestures - Chiamata se l'indirizzo chiede di rivedere i gesti (`?gesti=1`).
@@ -79,7 +79,7 @@ export function useFeedLoad(preview: SubjectFeed | null, onGestures: () => void)
     currentRef.current = index;
     setCurrent(index);
     if (list[index]) writeValue(positionKey, list[index].key);
-    // La sessione da 5 minuti parte con la prima materia mostrata, non a ogni aggiornamento.
+    // La sessione di studio parte con la prima materia mostrata, non a ogni aggiornamento.
     if (!sessionStarted.current) {
       sessionStarted.current = true;
       setSession(newSession(Date.now()));
@@ -168,7 +168,7 @@ export function useFeedLoad(preview: SubjectFeed | null, onGestures: () => void)
    * Passa a un altro corso: diventa quello preferito e si ricarica il feed,
    * che riparte dalla copia sul dispositivo (se c'è) e dal punto salvato per
    * quel corso. Senza copia si vede il caricamento finché arriva dal server.
-   * La sessione da 5 minuti continua.
+   * La sessione di studio continua.
    */
   const switchSubject = useCallback((subjectId: string) => {
     writeValue(STORAGE_KEYS.subject, subjectId);

@@ -91,7 +91,7 @@ Regole pure del feed sul telefono ([ADR 0015](../decisions/0015-study-feed-m3.md
 - `highlightTerms`: pezzi del testo con i termini evidenziati, senza sovrapposizioni.
 - `codeBlocks` e `pairCodeExplanation`: blocchi separati da righe vuote; ogni frase illumina il blocco (o i blocchi a pari merito) con più identificatori in comune, o, con un solo blocco, le righe che li contengono; nessun identificatore in comune → nessuna evidenza.
 - `buildStudySequence(lezioni)`: schede in ordine e, ogni `QUIZ_EVERY` (3) schede, un gruppo di al massimo `QUIZ_BATCH` (3) domande della stessa lezione. Una domanda entra solo dopo la scheda che ne spiega la risposta (`quizReadyAt`: la scheda di `cardId`; nei feed precedenti al 2026-11-30, l'ultima scheda del suo concetto): prima quelle sbloccate dalle ultime schede, poi le arretrate. Alla fine della lezione arrivano, a gruppi di tre, tutte le domande rimaste; quelle che nessuna scheda spiega restano al ripasso. Ogni domanda porta `batch` (`position`, `size`) per mostrare *1/3*.
-- `POINTS`, `answerPoints(serie)` (10 + 2 per risposta giusta di fila oltre la prima, al massimo +8) e `SESSION_MS` (5 minuti).
+- `POINTS`, `answerPoints(serie)` (10 + 2 per risposta giusta di fila oltre la prima, al massimo +8) e la durata delle sessioni: `SESSION_MINUTES` (5-30), `DEFAULT_SESSION_MINUTES` (20) e `sessionMs(minuti)`, che riporta a 20 un valore fuori elenco (ADR 0026).
 
 ## Ripasso
 In `packages/review/src`: `domain/review.ts` e `application/review.ts` (M4, [ADR 0017](../decisions/0017-review-and-exam-m4.md)):

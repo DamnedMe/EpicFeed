@@ -1,7 +1,7 @@
 'use client';
 
 import type { StudyLanguage } from '@epicfeed/feed';
-import { answerPoints, autoAdvanceMs, beatText, POINTS, SESSION_MS, storyOf } from '@epicfeed/feed';
+import { answerPoints, autoAdvanceMs, beatText, POINTS, sessionMs, storyOf } from '@epicfeed/feed';
 import { gradeFromAnswer } from '@epicfeed/review';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
@@ -58,7 +58,7 @@ function prefersReducedMotion(): boolean {
 
 /**
  * Feed di studio (M3, ADR 0015): la materia in ordine, una scheda per
- * schermata raccontata a battute, con domande, punti, sessioni da 5 minuti e
+ * schermata raccontata a battute, con domande, punti, sessioni a durata scelta e
  * gesti al posto dei pulsanti. Tutto lo stato di studio resta sul dispositivo;
  * i progressi del ripasso si sincronizzano cifrati (ADR 0018).
  *
@@ -77,6 +77,8 @@ export function FeedApp({
   const router = useRouter();
   const { speaking, speak, stopSpeaking } = useSpeech();
   const prefs = useLocalValue(preferences);
+  /** Durata della sessione scelta in Io (ADR 0026). */
+  const sessionLength = sessionMs(prefs.sessionMinutes);
   const saved = useLocalValue(savedCards);
   const [cards, setCards] = useState<Record<string, CardState>>({});
   const [answers, setAnswers] = useState<Record<string, QuizAnswer>>({});
@@ -219,12 +221,12 @@ export function FeedApp({
     });
   }, [feed, entries, currentRef, setCurrent]);
 
-  // Anello dei 5 minuti: aggiornato dal client ogni pochi secondi.
+  // Anello della sessione: aggiornato dal client ogni pochi secondi.
   useEffect(() => {
     if (!feed) return;
     const tick = () => {
       const elapsed = Math.max(0, Date.now() - session.startedAt);
-      const ratio = Math.min(1, elapsed / SESSION_MS);
+      const ratio = Math.min(1, elapsed / sessionLength);
       ringRef.current?.style.setProperty('--ef-ring', String(RING_LENGTH * (1 - ratio)));
       setMinutes(Math.floor(elapsed / 60000));
     };
@@ -233,7 +235,7 @@ export function FeedApp({
     return () => {
       window.clearInterval(id);
     };
-  }, [feed, session.startedAt]);
+  }, [feed, session.startedAt, sessionLength]);
 
   // Avviso dopo una correzione: resta qualche secondo.
   useEffect(() => {
@@ -283,7 +285,7 @@ export function FeedApp({
       if (returnTo !== null && index >= returnTo) setReturnTo(null);
       stopSpeaking();
       setSession((previous) => ({ ...previous, seen: previous.seen + 1 }));
-      if (!ended && Date.now() - session.startedAt >= SESSION_MS) {
+      if (!ended && Date.now() - session.startedAt >= sessionLength) {
         // Sessione completata: si conta qui, anche se poi si chiude l'app senza scegliere.
         setEnded(true);
         stats.set((previous) => ({ ...previous, sessions: previous.sessions + 1 }));
@@ -792,6 +794,7 @@ export function FeedApp({
       {ended ? (
         <SessionEnd
           summary={summary}
+          sessionMinutes={prefs.sessionMinutes}
           showPoints={prefs.points}
           onAgain={() => {
             finishSession(true);

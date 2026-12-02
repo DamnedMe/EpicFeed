@@ -37,7 +37,7 @@
 
 | 📥 Importa | ✨ Genera | 📱 Studia | 🔁 Ripassa |
 |---|---|---|---|
-| L'estensione Chrome porta nell'app lezione, capitolo o corso intero, a ritmo prudente. | Claude Desktop, via MCP, crea schede, domande e concetti in italiano e in inglese. | Feed a battute con gesti, parole da indovinare, punti, serie e sessioni da 5 minuti. | Ripasso FSRS dei concetti sbagliati e simulazione dell'esame in inglese *(M4)*. |
+| L'estensione Chrome porta nell'app lezione, capitolo o corso intero, a ritmo prudente. | Claude Desktop, via MCP, crea schede, domande e concetti in italiano e in inglese. | Feed a battute con gesti, parole da indovinare, punti, serie e sessioni di studio da 20 minuti (durata a scelta). | Ripasso FSRS dei concetti sbagliati e simulazione dell'esame in inglese *(M4)*. |
 
 Per lo studente: [documentazione funzionale](docs/functional/overview.md) e [feed di studio](docs/functional/feed.md).
 

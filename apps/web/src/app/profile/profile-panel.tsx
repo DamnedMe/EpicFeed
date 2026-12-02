@@ -1,5 +1,6 @@
 'use client';
 
+import { SESSION_MINUTES } from '@epicfeed/feed';
 import type { AccentName, ThemePreference } from '@epicfeed/ui';
 import { accents } from '@epicfeed/ui';
 import Link from 'next/link';
@@ -174,6 +175,27 @@ export function ProfilePanel({ theme, accent }: { theme: ThemePreference; accent
               />
             </div>
           ))}
+          <div className="ef-toggle ef-toggle-stack">
+            <span>
+              Durata della sessione
+              <small>Minuti di studio prima del riepilogo; 20 come un pomodoro</small>
+            </span>
+            <div className="ef-seg" role="group" aria-label="Durata della sessione in minuti">
+              {SESSION_MINUTES.map((minutes) => (
+                <button
+                  key={minutes}
+                  type="button"
+                  aria-pressed={prefs.sessionMinutes === minutes}
+                  aria-label={`${String(minutes)} minuti`}
+                  onClick={() => {
+                    setPreference({ sessionMinutes: minutes });
+                  }}
+                >
+                  {minutes}
+                </button>
+              ))}
+            </div>
+          </div>
           <div className="ef-toggle ef-toggle-stack">
             <span>
               Disposizione

@@ -1,6 +1,6 @@
 # @epicfeed/feed
 
-Feed di studio: schede a battute, domande, sessioni da 5 minuti, allineamento delle schede al minuto del video, generazione via MCP, slide e correzioni personali di Segnala errore ([ADR 0020](../../docs/decisions/0020-report-error-m5.md), [ADR 0013](../../docs/decisions/0013-generation-m2-details.md), [ADR 0015](../../docs/decisions/0015-study-feed-m3.md)).
+Feed di studio: schede a battute, domande, sessioni di studio a durata scelta ([ADR 0026](../../docs/decisions/0026-session-length.md)), allineamento delle schede al minuto del video, generazione via MCP, slide e correzioni personali di Segnala errore ([ADR 0020](../../docs/decisions/0020-report-error-m5.md), [ADR 0013](../../docs/decisions/0013-generation-m2-details.md), [ADR 0015](../../docs/decisions/0015-study-feed-m3.md)).
 
 Dipende da `catalog` e `shared`. Lo usa `exam`. Dettagli: [technical/generation.md](../../docs/technical/generation.md), [technical/web.md](../../docs/technical/web.md).
 

@@ -4,7 +4,7 @@ import { Icon } from './icons';
 
 /**
  * Barra in alto del feed: corso (apre *Cosa studi oggi?*), lezione (apre
- * l'indice), punti e serie della sessione, anello dei 5 minuti e lingua della
+ * l'indice), punti e serie della sessione, anello della sessione e lingua della
  * scheda. La serie compare da 2 risposte giuste di fila, per lasciare spazio
  * al corso.
  *
