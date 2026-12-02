@@ -40,20 +40,17 @@ function courseLine(course: CourseSummary, available: boolean, seen: number | nu
  *
  * @param props.courses - Corsi, da {@link courseSummaries}.
  * @param props.offline - `true` se il server non è raggiungibile.
- * @param props.anchored - In desktop: si apre sotto il pannello della lezione.
  * @param props.onChoose - Passa al corso scelto.
  * @param props.onClose - Chiude il foglio.
  */
 export function CourseSheet({
   courses,
   offline,
-  anchored,
   onChoose,
   onClose,
 }: {
   courses: readonly CourseSummary[];
   offline: boolean;
-  anchored: boolean;
   onChoose: (subjectId: string) => void;
   onClose: () => void;
 }) {
@@ -61,7 +58,7 @@ export function CourseSheet({
     <Sheet
       title="Cosa studi oggi?"
       subtitle="Ogni corso riprende da dove l’hai lasciato"
-      anchored={anchored}
+      wide
       onClose={onClose}
     >
       <ul className="ef-courses">
