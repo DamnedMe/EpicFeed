@@ -767,7 +767,6 @@ export function FeedApp({
         <CourseSheet
           courses={courses}
           offline={load.offline}
-          anchored={desktop && panelOpen}
           onChoose={chooseCourse}
           onClose={() => {
             setSheet(null);

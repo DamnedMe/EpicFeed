@@ -1,4 +1,4 @@
-/* Scheda del quiz al volo: colori di EpicFeed (ossidiana, ghiaccio, racing red). */
+/* Scheda del quiz al volo: colori di EpicFeed (ossidiana, ghiaccio, electric violet). */
 :root {
   color-scheme: dark;
   --bg: #0b0b0e;
@@ -6,7 +6,8 @@
   --line: #2a2a33;
   --text: #dce3ea;
   --muted: #8b939c;
-  --accent: #e10600;
+  --accent: #8f00ff;
+  --accent-text: #b266ff;
   --right: #3ccf91;
   --wrong: #ff5a52;
 }
@@ -19,6 +20,7 @@
   --muted: #5b636c;
   --right: #138a5a;
   --wrong: #c8261e;
+  --accent-text: #7a00db;
 }
 * {
   box-sizing: border-box;
@@ -65,7 +67,7 @@ main {
 }
 .concept {
   margin: 0 0 4px;
-  color: var(--accent);
+  color: var(--accent-text);
   font-size: 12px;
   font-weight: 600;
 }
