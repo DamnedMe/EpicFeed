@@ -12,13 +12,13 @@ Layout "Inchiostro": vetro leggero (bianco 7% su scuro, bianco 72% su chiaro, bl
 | Testo secondario | #98A0A9 | #5B6570 |
 | Concetti da ripassare / risposta sbagliata | Ghiaccio #DCE3EA | #4A535D |
 
-## Accenti (a scelta dell'utente, default Racing red)
-L'accento colora azioni, progresso, voce attiva e risposta giusta.
+## Accenti (a scelta dell'utente, default Electric violet)
+L'accento colora azioni, progresso, voce attiva e risposta giusta. Dal 02/12/2026 il predefinito è Electric violet (prima Racing red); chi ha già scelto un accento in *Io* lo mantiene, perché la scelta è salvata in un cookie.
 
 | Accento | Riempimento | Testo su scuro | Testo su chiaro | Testo sopra il riempimento |
 |---|---|---|---|---|
-| Racing red (default) | #E10600 | #FF4D3D | #C80500 | #FFFFFF |
-| Electric violet | #8F00FF | #B266FF | #7A00DB | #FFFFFF |
+| Racing red | #E10600 | #FF4D3D | #C80500 | #FFFFFF |
+| Electric violet (default) | #8F00FF | #B266FF | #7A00DB | #FFFFFF |
 | Blu oltremare | #2340FF | #8593FF | #2340FF | #FFFFFF |
 | Turchese | #30D5C8 | #30D5C8 | #0A7870 ¹ | #0B0B0E |
 | Verde lime | #A3E635 | #A3E635 | #3F6B0A | #0B0B0E |

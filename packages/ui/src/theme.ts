@@ -7,7 +7,7 @@ export type ThemePreference = ThemeName | 'auto';
 /** Tema predefinito al primo avvio. */
 export const DEFAULT_THEME: ThemePreference = 'dark';
 /** Accento predefinito al primo avvio. */
-export const DEFAULT_ACCENT: AccentName = 'racing-red';
+export const DEFAULT_ACCENT: AccentName = 'electric-violet';
 
 /**
  * Calcola il tema effettivo a partire dalla preferenza dell'utente.

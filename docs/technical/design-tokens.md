@@ -15,7 +15,7 @@ Due attributi sull'elemento `<html>`:
 <html data-theme="dark | light | auto" data-accent="racing-red | electric-violet | blu-oltremare | turchese | verde-lime">
 ```
 
-- Senza attributi: tema scuro e Racing red (i predefiniti).
+- Senza attributi: tema scuro ed Electric violet (i predefiniti).
 - `auto` segue `prefers-color-scheme` del sistema.
 - Cambiare tema o accento cambia solo le variabili CSS: niente JavaScript a runtime, niente ricaricamento.
 - `themeAttributes(preferenza, accento)` valida valori letti da IndexedDB o da altre fonti non fidate e ricade sui predefiniti.

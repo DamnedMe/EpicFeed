@@ -38,7 +38,7 @@ export function ProfilePage() {
       <div className="ef-panel">
         <CheckUpdates />
       </div>
-      <ProfilePanel theme="dark" accent="racing-red" />
+      <ProfilePanel theme="dark" accent="electric-violet" />
       <section className="ef-section" aria-labelledby="profile-account">
         <h2 id="profile-account">Account</h2>
         <div className="ef-panel">

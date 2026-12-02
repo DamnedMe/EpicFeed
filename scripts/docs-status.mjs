@@ -29,7 +29,7 @@ const PUBLIC_DIR = 'apps/web/public/readme';
 /** Indirizzo pubblico della cartella `public/readme` dell'app in produzione. */
 const PUBLIC_URL = 'https://study-feed-steel.vercel.app/readme';
 
-/** Palette del design system approvato (docs/design-system.md), accento racing red. */
+/** Palette del design system approvato (docs/design-system.md), accento electric violet (predefinito). */
 const THEMES = {
   scuro: {
     bg: '#0B0B0E',
@@ -38,8 +38,8 @@ const THEMES = {
     line: '#26262C',
     glass: '#FFFFFF',
     glassOpacity: 0.07,
-    accent: '#E10600',
-    accentText: '#FF4D3D',
+    accent: '#8F00FF',
+    accentText: '#B266FF',
   },
   chiaro: {
     bg: '#EDF0F3',
@@ -48,8 +48,8 @@ const THEMES = {
     line: '#CBD2D9',
     glass: '#FFFFFF',
     glassOpacity: 0.72,
-    accent: '#E10600',
-    accentText: '#C80500',
+    accent: '#8F00FF',
+    accentText: '#7A00DB',
   },
 };
 

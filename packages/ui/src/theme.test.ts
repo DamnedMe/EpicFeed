@@ -38,12 +38,12 @@ describe('themeAttributes', () => {
     });
   });
 
-  it('con valori non validi usa scuro e Racing red', () => {
+  it('con valori non validi usa scuro ed Electric violet', () => {
     expect(themeAttributes(undefined, '<script>')).toEqual({
       'data-theme': DEFAULT_THEME,
       'data-accent': DEFAULT_ACCENT,
     });
     expect(DEFAULT_THEME).toBe('dark');
-    expect(DEFAULT_ACCENT).toBe('racing-red');
+    expect(DEFAULT_ACCENT).toBe('electric-violet');
   });
 });
