@@ -156,6 +156,8 @@ export const STORAGE_KEYS = {
   position: (subjectId: string) => `position:${subjectId}`,
   /** Ultimo elemento per lezione e punto più avanti raggiunto. */
   progress: (subjectId: string) => `progress:${subjectId}`,
+  /** Per materia, quando ci si è spostati nel feed l'ultima volta (sincronizzazione). */
+  feedMoves: 'feed-moves',
   feed: (subjectId: string) => `feed:${subjectId}`,
   /** Contenuti d'esame della materia (M4). */
   exam: (subjectId: string) => `exam:${subjectId}`,

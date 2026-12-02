@@ -60,4 +60,17 @@ describe('progressSnapshotSchema', () => {
     );
     expect(progressSnapshotSchema.safeParse({ ...base, reading: many }).success).toBe(false);
   });
+  it('accetta i punti del feed validi e rifiuta quelli senza data', () => {
+    const feed = {
+      dsa: {
+        position: 'l9:c3',
+        furthest: null,
+        lessons: { l9: 'l9:c3' },
+        updatedAt: '2026-12-02T15:00:00.000Z',
+      },
+    };
+    expect(progressSnapshotSchema.safeParse({ ...base, feed }).success).toBe(true);
+    const bad = { dsa: { position: 'l9:c3', furthest: null, lessons: {}, updatedAt: 'ieri' } };
+    expect(progressSnapshotSchema.safeParse({ ...base, feed: bad }).success).toBe(false);
+  });
 });
