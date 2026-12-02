@@ -10,8 +10,10 @@ minimumReleaseAge: 1440
 onlyBuiltDependencies:
   - esbuild
 
-# Dipendenze transitive (solo di sviluppo) portate a versioni senza
-# vulnerabilità note, finché i pacchetti che le usano non si aggiornano.
+# Dipendenze transitive portate a versioni senza vulnerabilità note,
+# finché i pacchetti che le usano non si aggiornano.
 overrides:
   '@esbuild-kit/core-utils>esbuild': ^0.25.12
   '@typescript-eslint/typescript-estree>minimatch': ^11.0.1
+  # GHSA-ghv9-86vm-4v8m (dal server MCP via @modelcontextprotocol/sdk).
+  'cross-spawn@^7': ^7.1.2
