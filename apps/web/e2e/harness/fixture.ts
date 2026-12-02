@@ -307,3 +307,14 @@ export const examFixture: ExamContentResponse = {
     ],
   },
 } as ExamContentResponse;
+
+/** Secondo corso, per la scelta del corso nel feed: stesse lezioni, altro titolo. */
+export const secondCourse: SubjectFeedResponse = {
+  ...fixture,
+  subjectId: id(2),
+  title: 'Web Development',
+  version: 'c'.repeat(64),
+  chapters: fixture.chapters.map((chapter, index) =>
+    index === 0 ? { ...chapter, title: '1. Flexbox' } : chapter,
+  ),
+};

@@ -295,6 +295,40 @@ test('dall’indice si riprende la lezione o la si ricomincia, poi si torna dov�
   await expect(page.getByRole('button', { name: "Torna dov'ero rimasto" })).toHaveCount(0);
 });
 
+test('il pulsante del corso passa a un altro corso e ognuno riprende dal suo punto', async ({
+  page,
+}) => {
+  await open(page);
+  await page.keyboard.press('ArrowDown');
+  await expect(slide(page)).toHaveAttribute('aria-label', /^2 di /);
+  await page
+    .getByRole('button', { name: /Data Structures and Algorithms: scegli il corso/ })
+    .click();
+  const sheet = page.getByRole('dialog', { name: 'Cosa studi oggi?' });
+  await expect(sheet.locator('[aria-current="true"]')).toContainText('Linked Lists · 2/');
+  await expect(sheet.getByRole('button', { name: /Python Fundamentals/ })).toBeDisabled();
+  await sheet.getByRole('button', { name: /Web Development/ }).click();
+  await expect(sheet).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /Web Development: scegli il corso/ })).toHaveText(
+    'WD',
+  );
+  await expect(slide(page)).toHaveAttribute('aria-label', /^1 di /);
+  await page.getByRole('button', { name: /scegli capitolo o lezione/ }).click();
+  await expect(page.getByRole('dialog', { name: 'Web Development' })).toContainText('1. Flexbox');
+  await page.keyboard.press('Escape');
+  // Tornando al primo corso si riprende dalla scheda lasciata.
+  await page.getByRole('button', { name: /Web Development: scegli il corso/ }).click();
+  await page
+    .getByRole('dialog', { name: 'Cosa studi oggi?' })
+    .getByRole('button', { name: /Data Structures and Algorithms/ })
+    .click();
+  await expect(slide(page)).toHaveAttribute('aria-label', /^2 di /);
+  await page.reload();
+  await expect(
+    page.getByRole('button', { name: /Data Structures and Algorithms: scegli/ }),
+  ).toBeVisible();
+});
+
 test('da tastiera si studia senza toccare lo schermo', async ({ page }) => {
   await open(page);
   await page.keyboard.press('ArrowRight');

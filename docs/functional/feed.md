@@ -6,7 +6,8 @@ Il feed è la home dell'app: si apre su `/` e porta la materia sul telefono una 
 Una schermata spiega i quattro gesti con piccole animazioni e si chiude con **Ho capito, iniziamo**. Si rivede dal foglio delle azioni (*Rivedi i gesti*) o da **Io**.
 
 ## Cosa si vede
-- In alto: il **capitolo e la lezione** (un tocco apre l'indice: ogni lezione riprende da dove la si era lasciata, con *Da capo* per ricominciarla; in cima *Torna dov'ero rimasto* riporta al punto più avanti raggiunto nel feed, e dopo un salto indietro lo stesso pulsante compare anche sopra la scheda finché non lo si raggiunge), i **punti** della sessione, la **serie** di risposte giuste (si accende da 2 in su), l'**anello dei 5 minuti** e il pulsante **IT/EN** della scheda.
+- In alto a sinistra la **sigla del corso** (per esempio *DSA*): un tocco apre *Cosa studi oggi?*, vedi [Scegliere il corso](#scegliere-il-corso).
+- Accanto, la **lezione** (un tocco apre l'indice: ogni lezione riprende da dove la si era lasciata, con *Da capo* per ricominciarla; in cima *Torna dov'ero rimasto* riporta al punto più avanti raggiunto nel feed, e dopo un salto indietro lo stesso pulsante compare anche sopra la scheda finché non lo si raggiunge), i **punti** della sessione, la **serie** di risposte giuste (compare da 2 in su), l'**anello dei 5 minuti** e il pulsante **IT/EN** della scheda.
 - Sotto, la **barra delle battute**: un trattino per ogni battuta della scheda, come nelle storie dei social.
 - In basso, la barra **Feed · Ripasso · Libri · Io**, solo con icone (i nomi restano per i lettori di schermo; Libri è *in arrivo* e spento; Ripasso contiene anche l'Esame, vedi [review.md](review.md)).
 
@@ -32,6 +33,15 @@ Le frasi già lette restano sopra, attenuate. I termini del glossario sono evide
 | Tieni premuto (mezzo secondo) | foglio delle azioni |
 
 Il tocco singolo aspetta un attimo (230 ms) per capire se arriva un secondo tocco. Da tastiera: frecce destra/sinistra o spazio per le battute, frecce su/giù per le schede, **S** salva, **A** apre le azioni. Con un lettore di schermo ogni scheda ha i pulsanti *Battuta precedente*, *Battuta successiva*, *Salva la scheda* e *Altre azioni*, invisibili finché non ricevono il fuoco.
+
+## Scegliere il corso
+Il feed mostra un corso alla volta. Il pulsante con la sigla del corso, in alto a sinistra, apre **Cosa studi oggi?**: i corsi importati, ognuno con edizione, lezioni pronte, quanto se n'è visto e il punto da cui riprende (*Riprendi da Linked Lists · 3/7*). Il corso nel feed è segnato *in studio*.
+
+- Toccando un altro corso il feed passa a quello e riparte dal punto in cui lo si era lasciato; tornando al primo si ritrova la sua scheda. Indice, *Torna dov'ero rimasto* e sincronizzazione del punto tra telefono e PC valgono per ogni corso separatamente.
+- Un corso senza lezioni generate si vede ma non si può scegliere (*generale con Claude Desktop*). Un corso mai aperto su questo dispositivo si scarica quando lo si sceglie; senza connessione si possono scegliere solo i corsi già scaricati.
+- In fondo, *Importa un altro corso dal portale* porta alla pagina dell'estensione.
+- L'app riapre l'ultimo corso scelto su quel dispositivo.
+- Dal computer il corso sta in cima al pannello della lezione e il foglio si apre lì sotto; con il pannello chiuso la sigla torna nella barra del feed.
 
 ## Dal computer (M9)
 Aperta da un computer (finestra larga almeno 1024 px e mouse o trackpad) l'app passa da sola al layout desktop; in *Io › Studio › Disposizione* si sceglie *Auto*, *Telefono* o *Desktop*.

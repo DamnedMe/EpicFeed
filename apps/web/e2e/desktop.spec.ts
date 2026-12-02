@@ -137,3 +137,23 @@ test('Ripasso, Libri e Io hanno la barra in alto al posto di quella in basso', a
   }
   await page.screenshot({ path: 'test-results/desktop-profile.png' });
 });
+
+test('su un computer il corso si sceglie dal pannello della lezione', async ({ page }) => {
+  await open(page);
+  // Con il pannello aperto il corso sta lì, non nella barra del feed.
+  await expect(
+    page.locator('.ef-hud').getByRole('button', { name: /scegli il corso/ }),
+  ).toHaveCount(0);
+  await panel(page)
+    .getByRole('button', { name: /scegli il corso/ })
+    .click();
+  const sheet = page.getByRole('dialog', { name: 'Cosa studi oggi?' });
+  await sheet.getByRole('button', { name: /Web Development/ }).click();
+  await expect(sheet).toHaveCount(0);
+  await expect(panel(page).getByRole('button', { name: /Web Development: scegli/ })).toBeVisible();
+  // Chiuso il pannello, il corso torna nella barra.
+  await page.keyboard.press('[');
+  await expect(page.locator('.ef-hud').getByRole('button', { name: /scegli il corso/ })).toHaveText(
+    'WD',
+  );
+});

@@ -43,6 +43,9 @@ import type { ReportResult } from './report/report-sheet';
 import { ReportSheet } from './report/report-sheet';
 import { reportCorrection, useCorrections } from './report/use-corrections';
 import { useSpeech } from './use-speech';
+import { CourseSheet } from './course-sheet';
+import { courseBadge, courseSummaries } from './courses';
+import { readCachedFeed } from './feed-client';
 
 /** Quante schede si disegnano intorno a quella visibile: le altre sono segnaposto vuoti. */
 const WINDOW = 2;
@@ -78,9 +81,9 @@ export function FeedApp({
   const [cards, setCards] = useState<Record<string, CardState>>({});
   const [answers, setAnswers] = useState<Record<string, QuizAnswer>>({});
   const [languages, setLanguages] = useState<Record<string, StudyLanguage>>({});
-  const [sheet, setSheet] = useState<'actions' | 'chapters' | 'report' | 'ask' | 'keys' | null>(
-    null,
-  );
+  const [sheet, setSheet] = useState<
+    'actions' | 'chapters' | 'courses' | 'report' | 'ask' | 'keys' | null
+  >(null);
   // Modalità desktop (M9): pannelli ai lati e tasti al posto dei gesti.
   const desktop = useDesktopLayout();
   const [panelOpen, togglePanel] = useLessonPanel();
@@ -91,12 +94,10 @@ export function FeedApp({
   const [minutes, setMinutes] = useState(0);
   const [toast, setToast] = useState<{ id: number; label: string } | null>(null);
   const [flash, setFlash] = useState<number | null>(null);
-  const { load, retry, current, setCurrent, currentRef, session, setSession } = useFeedLoad(
-    preview,
-    () => {
+  const { load, retry, switchSubject, current, setCurrent, currentRef, session, setSession } =
+    useFeedLoad(preview, () => {
       setForcedIntro(true);
-    },
-  );
+    });
 
   const feedRef = useRef<HTMLDivElement>(null);
   const ringRef = useRef<HTMLDivElement>(null);
@@ -155,6 +156,26 @@ export function FeedApp({
     }
     return { chapters: chapterIndex(shownFeed, entries, progress), returnPoint, furthest };
   }, [sheet, shownFeed, entries, readProgress, current]);
+  /** Corsi per *Cosa studi oggi?*, letti dal dispositivo solo quando il foglio si apre. */
+  const courses = useMemo(() => {
+    if (sheet !== 'courses' || !feed || load.status !== 'ready') return null;
+    return courseSummaries(load.subjects, feed, {
+      feed: (subjectId) => readCachedFeed(subjectId),
+      position: (subjectId) =>
+        readValue(STORAGE_KEYS.position(subjectId), z.string(), null as string | null),
+      progress: (subjectId) =>
+        readValue(STORAGE_KEYS.progress(subjectId), progressSchema, EMPTY_PROGRESS),
+    });
+  }, [sheet, feed, load]);
+  /** Passa a un altro corso, dal punto in cui lo si era lasciato. */
+  const chooseCourse = (subjectId: string) => {
+    setSheet(null);
+    stopSpeaking();
+    setReturnTo(null);
+    // Nel nuovo corso non ci si è ancora mossi: il punto dell'altro dispositivo vale ancora.
+    movedRef.current = false;
+    switchSubject(subjectId);
+  };
   const isCorrected = (item: FeedEntry) =>
     corrected?.corrected.has(
       correctedKey(item.lessonId, item.type === 'card' ? item.card.id : item.quiz.id),
@@ -504,13 +525,18 @@ export function FeedApp({
   const stage = (
     <>
       <FeedHud
-        title={entry ? `${entry.chapterTitle} · ${entry.lessonTitle}` : feed.title}
+        course={desktop && panelOpen ? null : { badge: courseBadge(feed.title), title: feed.title }}
+        title={entry ? entry.lessonTitle : feed.title}
+        label={entry ? `${entry.chapterTitle} · ${entry.lessonTitle}` : feed.title}
         showPoints={prefs.points}
         points={session.points}
         streak={session.streak}
         minutes={minutes}
         ringRef={ringRef}
         language={languageOf(entry)}
+        onCourses={() => {
+          setSheet('courses');
+        }}
         onChapters={() => {
           setSheet('chapters');
         }}
@@ -601,6 +627,10 @@ export function FeedApp({
             }
           />
           <LessonPanel
+            course={{ badge: courseBadge(feed.title), title: feed.title }}
+            onCourses={() => {
+              setSheet('courses');
+            }}
             overview={overview}
             open={panelOpen}
             onToggle={togglePanel}
@@ -730,6 +760,17 @@ export function FeedApp({
           <Icon name="resume" />
           Torna dov&apos;ero rimasto
         </button>
+      ) : null}
+      {courses ? (
+        <CourseSheet
+          courses={courses}
+          offline={load.offline}
+          anchored={desktop && panelOpen}
+          onChoose={chooseCourse}
+          onClose={() => {
+            setSheet(null);
+          }}
+        />
       ) : null}
       {chapterSheet ? (
         <ChapterSheet

@@ -11,22 +11,29 @@ const PART_KINDS: Record<LessonOverview['parts'][number]['kind'], string> = {
 };
 
 /**
- * Pannello della lezione a sinistra, in desktop (M9): lezione della scheda
+ * Pannello della lezione a sinistra, in desktop (M9): in cima il corso (apre
+ * *Cosa studi oggi?*), poi la lezione della scheda
  * visibile con il link al portale, avanzamento, concetti (quelli della scheda
  * in evidenza) e parti. Si chiude in una striscia sottile con il pulsante o
  * con il tasto `[`.
  *
+ * @param props.course - Sigla e titolo del corso nel feed.
+ * @param props.onCourses - Apre la scelta del corso.
  * @param props.overview - Riepilogo della lezione visibile.
  * @param props.open - `true` se il pannello è aperto.
  * @param props.onToggle - Apre o chiude il pannello.
  * @param props.onChapters - Apre l'indice dei capitoli.
  */
 export function LessonPanel({
+  course,
+  onCourses,
   overview,
   open,
   onToggle,
   onChapters,
 }: {
+  course: { readonly badge: string; readonly title: string };
+  onCourses: () => void;
   overview: LessonOverview | null;
   open: boolean;
   onToggle: () => void;
@@ -34,6 +41,21 @@ export function LessonPanel({
 }) {
   return (
     <SidePanel label="Lezione" open={open} onToggle={onToggle}>
+      <section>
+        <h2 className="ef-desk-label">Corso</h2>
+        <button
+          type="button"
+          className="ef-desk-course"
+          onClick={onCourses}
+          aria-label={`Corso ${course.title}: scegli il corso`}
+        >
+          <span className="ef-course-badge" aria-hidden="true">
+            {course.badge}
+          </span>
+          <span>{course.title}</span>
+          <Icon name="chevron" />
+        </button>
+      </section>
       {overview ? (
         <>
           <section>
