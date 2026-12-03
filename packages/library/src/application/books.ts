@@ -19,6 +19,7 @@ import { BOOK_LIMITS, bookProgress, nextChapterToProcess, normalizeBook } from '
 import type { ChapterFeedDraft } from '../domain/chapter-feed.js';
 import { checkChapterFeed } from '../domain/chapter-feed.js';
 import { checkCoverImage } from '../domain/cover.js';
+import { checkFilePart, filePartCount } from '../domain/server-file.js';
 
 /** Libro salvato, senza capitoli. */
 export interface StoredBook {
@@ -33,6 +34,8 @@ export interface StoredBook {
   readonly fileBytes: number;
   readonly fingerprint: string;
   readonly coverPath: string | null;
+  /** C'è una copia completa del file sul server, da cui Claude Desktop può leggerlo (ADR 0027). */
+  readonly fileOnServer: boolean;
   readonly createdAt: string;
   readonly updatedAt: string;
 }
@@ -127,6 +130,29 @@ export interface BookRepository {
     position: number,
     data: { mode: BookMode; promptVersion: string; feed: ChapterFeedDraft; at: Date },
   ): Promise<boolean>;
+  /**
+   * Salva (o sostituisce) una parte del file. Caricare la parte 0 vuol dire
+   * ricominciare: il libro torna senza copia completa finché non si chiude.
+   *
+   * @returns `true` se il libro c'è.
+   */
+  saveFilePart(userId: UserId, bookId: string, part: number, data: Uint8Array): Promise<boolean>;
+  /**
+   * Segna la copia del file come completa se ci sono tutte le parti attese
+   * con la dimensione totale del file.
+   *
+   * @returns `not-found` se il libro non c'è, `incomplete` se mancano parti.
+   */
+  completeFile(
+    userId: UserId,
+    bookId: string,
+    expected: { parts: number; bytes: number },
+    at: Date,
+  ): Promise<'ok' | 'incomplete' | 'not-found'>;
+  /** Una parte del file, solo se la copia è completa; altrimenti `null`. */
+  loadFilePart(userId: UserId, bookId: string, part: number): Promise<Uint8Array | null>;
+  /** Cancella la copia del file sul server (nessun effetto se non c'è). */
+  deleteFile(userId: UserId, bookId: string): Promise<void>;
   /** Segna un capitolo come fallito, con il messaggio. */
   markChapter(
     userId: UserId,
@@ -459,7 +485,12 @@ export class SaveChapterFeed {
         'Il libro ha cambiato modalità: rileggi il capitolo',
       );
     const after = await this.repository.load(userId, bookId);
-    return bookProgress(after?.chapters ?? []);
+    const progress = bookProgress(after?.chapters ?? []);
+    // Libro completo: la copia del file sul server non serve più (ADR 0027).
+    if (progress.status === 'ready' && after?.book.fileOnServer) {
+      await this.repository.deleteFile(userId, bookId);
+    }
+    return progress;
   }
 }
 
@@ -487,5 +518,86 @@ export class ReportChapterError {
       'error',
       error.trim().slice(0, 1000),
     );
+  }
+}
+
+/**
+ * Caso d'uso **UploadBookFilePart** (ADR 0027): l'app carica il file del
+ * libro una parte alla volta, così Claude Desktop può elaborarlo anche se il
+ * file non è sul PC (libro aggiunto dal telefono).
+ */
+export class UploadBookFilePart {
+  /** @param repository - Persistenza dei libri. */
+  constructor(private readonly repository: BookRepository) {}
+
+  /**
+   * @param userId - Studente.
+   * @param bookId - Libro.
+   * @param part - Indice della parte (da 0).
+   * @param data - Byte della parte.
+   * @throws {@link DomainError} `NOT_FOUND`, `LIMIT_REACHED`, `INVALID_POSITION` o `INVALID_CONTENT`.
+   */
+  async execute(userId: UserId, bookId: string, part: number, data: Uint8Array): Promise<void> {
+    const loaded = await this.repository.load(userId, bookId);
+    if (!loaded) throw new DomainError('NOT_FOUND', 'Libro non trovato');
+    checkFilePart(loaded.book.fileBytes, part, data.byteLength);
+    if (!(await this.repository.saveFilePart(userId, bookId, part, data))) {
+      throw new DomainError('NOT_FOUND', 'Libro non trovato');
+    }
+  }
+}
+
+/** Caso d'uso **CompleteBookFile**: l'app ha inviato tutte le parti. */
+export class CompleteBookFile {
+  /**
+   * @param repository - Persistenza dei libri.
+   * @param clock - Orologio.
+   */
+  constructor(
+    private readonly repository: BookRepository,
+    private readonly clock: Clock,
+  ) {}
+
+  /**
+   * @param userId - Studente.
+   * @param bookId - Libro.
+   * @throws {@link DomainError} `NOT_FOUND`, oppure `INVALID_CONTENT` se mancano parti.
+   */
+  async execute(userId: UserId, bookId: string): Promise<void> {
+    const loaded = await this.repository.load(userId, bookId);
+    if (!loaded) throw new DomainError('NOT_FOUND', 'Libro non trovato');
+    const { fileBytes } = loaded.book;
+    const outcome = await this.repository.completeFile(
+      userId,
+      bookId,
+      { parts: filePartCount(fileBytes), bytes: fileBytes },
+      this.clock.now(),
+    );
+    if (outcome === 'not-found') throw new DomainError('NOT_FOUND', 'Libro non trovato');
+    if (outcome === 'incomplete') {
+      throw new DomainError('INVALID_CONTENT', 'Il file non è arrivato tutto: riprova');
+    }
+  }
+}
+
+/**
+ * Caso d'uso **ReadBookFilePart**: Claude Desktop scarica il file dal server
+ * quando non lo trova sul PC.
+ */
+export class ReadBookFilePart {
+  /** @param repository - Persistenza dei libri. */
+  constructor(private readonly repository: BookRepository) {}
+
+  /**
+   * @param userId - Studente.
+   * @param bookId - Libro.
+   * @param part - Indice della parte.
+   * @returns I byte della parte.
+   * @throws {@link DomainError} `NOT_FOUND` se il libro o la copia completa non ci sono.
+   */
+  async execute(userId: UserId, bookId: string, part: number): Promise<Uint8Array> {
+    const data = await this.repository.loadFilePart(userId, bookId, part);
+    if (!data) throw new DomainError('NOT_FOUND', 'Il file del libro non è sul server');
+    return data;
   }
 }

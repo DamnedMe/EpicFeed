@@ -1,3 +1,5 @@
+import { createHash } from 'node:crypto';
+import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
@@ -30,6 +32,7 @@ function storedBook(overrides: Partial<Book> = {}): Book {
     fileBytes: 4588,
     fingerprint: 'a'.repeat(64),
     coverPath: null,
+    fileOnServer: false,
     createdAt: '2026-11-29T10:00:00.000Z',
     updatedAt: '2026-11-29T10:00:00.000Z',
     progress: { ready: 0, total: 3, failed: 0, status: 'new' },
@@ -91,13 +94,24 @@ async function connect(apiOverrides: Partial<LibraryApi> = {}, found: string | n
       Promise.resolve({ ready: 2, total: 2, failed: 0, status: 'ready' as const }),
     ),
     reportChapterError: vi.fn(() => Promise.resolve()),
+    downloadBookFilePart: vi.fn(() => Promise.reject(new Error('non usato'))),
     ...apiOverrides,
   } satisfies LibraryApi;
   const locator = {
     find: vi.fn(() => Promise.resolve(found)),
     remember: vi.fn(() => Promise.resolve()),
   };
-  const files: BookFiles = { open: vi.fn(openBookFile), locator };
+  const saved: { path: string; data: Uint8Array }[] = [];
+  const files: BookFiles = {
+    open: vi.fn(openBookFile),
+    locator,
+    saveCopy: vi.fn(async (_book, data: Uint8Array) => {
+      // Nei test la «copia sul PC» è il file di prova con lo stesso contenuto.
+      const path = fixture('book-outline.pdf');
+      saved.push({ path, data });
+      return Promise.resolve(path);
+    }),
+  };
   const server = new McpServer({ name: 'test', version: '1.0.0' });
   registerLibraryTools(server, api, files);
   const [clientSide, serverSide] = InMemoryTransport.createLinkedPair();
@@ -112,7 +126,7 @@ async function connect(apiOverrides: Partial<LibraryApi> = {}, found: string | n
       text: content.flatMap((c) => (c.text === undefined ? [] : [c.text])).join('\n'),
     };
   };
-  return { api, files, locator, client, call };
+  return { api, files, locator, client, call, saved };
 }
 
 describe('importa_libro', () => {
@@ -285,6 +299,41 @@ describe('leggi_capitolo e salva_feed_capitolo', () => {
     expect(result.isError).toBe(true);
     expect(result.text).toContain('Non trovo sul PC il file di "Heaps and Priority Queues"');
     expect(result.text).toContain('richiama leggi_capitolo con percorso');
+    expect(result.text).toContain('Carica il file');
+  });
+
+  it('scarica dal server il file caricato dal telefono, lo salva sul PC e lo legge', async () => {
+    const data = new Uint8Array(await readFile(fixture('book-outline.pdf')));
+    const fingerprint = createHash('sha256').update(data).digest('hex');
+    const downloadBookFilePart = vi.fn((_id: string, part: number) =>
+      Promise.resolve(data.subarray(part * 4 * 1024 * 1024, (part + 1) * 4 * 1024 * 1024)),
+    );
+    const { call, saved, locator } = await connect({
+      readBook: vi.fn(() =>
+        Promise.resolve(
+          storedBook({ fileOnServer: true, fileBytes: data.byteLength, fingerprint }),
+        ),
+      ),
+      downloadBookFilePart,
+    });
+    const read = await call('leggi_capitolo', { libro_id: bookId });
+    expect(read.isError).toBe(false);
+    expect(read.text).toContain("l'ho scaricato da EpicFeed");
+    expect(read.text).toContain('[p. 3]');
+    expect(downloadBookFilePart).toHaveBeenCalledWith(bookId, 0);
+    expect(saved[0]?.data).toEqual(data);
+    expect(locator.remember).toHaveBeenCalledWith(bookId, fixture('book-outline.pdf'));
+  });
+
+  it('non usa un file scaricato che non corrisponde al libro', async () => {
+    const { call, saved } = await connect({
+      readBook: vi.fn(() => Promise.resolve(storedBook({ fileOnServer: true, fileBytes: 3 }))),
+      downloadBookFilePart: vi.fn(() => Promise.resolve(new Uint8Array([1, 2, 3]))),
+    });
+    const result = await call('leggi_capitolo', { libro_id: bookId });
+    expect(result.isError).toBe(true);
+    expect(result.text).toContain('non corrisponde al libro');
+    expect(saved).toHaveLength(0);
   });
 
   it('dice quando non ci sono capitoli da elaborare', async () => {

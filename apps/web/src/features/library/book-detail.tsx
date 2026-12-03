@@ -1,13 +1,21 @@
 'use client';
 
 import type { BookDetail, BookMode } from '@epicfeed/library';
+import { fitsOnServer } from '@epicfeed/library';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { BookCover } from './book-cover';
-import { drawCoverJpeg } from './book-inspector';
+import { drawCoverJpeg, sha256 } from './book-inspector';
 import type { LibraryResult } from './library-client';
-import { coverUrl, deleteBook, getBook, updateBook, uploadCover } from './library-client';
+import {
+  coverUrl,
+  deleteBook,
+  getBook,
+  updateBook,
+  uploadBookFile,
+  uploadCover,
+} from './library-client';
 import { PROCESS_PROMPT, fileDetail, progressCaption } from './library-view';
 import { useLocalValue } from '../feed/local-state';
 import { readPercent, readingPositions, savedBookItems } from './reading-state';
@@ -30,10 +38,15 @@ function toState(result: LibraryResult<BookDetail>): State {
  * Scheda di un libro (M7, ADR 0022): copertina (con *cambia*), avanzamento
  * dei capitoli, modalità *Studiare* o *Solo leggere* e cancellazione.
  * Cambiare modalità rimette in coda tutti i capitoli per Claude Desktop.
+ * Finché ci sono capitoli da elaborare, *Carica il file* manda il file al
+ * server per Claude Desktop (ADR 0027), utile se il PC non ce l'ha.
  */
 export function BookDetailView({ bookId }: { bookId: string }) {
   const router = useRouter();
   const coverInput = useRef<HTMLInputElement>(null);
+  const fileInput = useRef<HTMLInputElement>(null);
+  /** Avanzamento del caricamento del file (0–1), `null` se non è in corso. */
+  const [uploaded, setUploaded] = useState<number | null>(null);
   const [state, setState] = useState<State>({ kind: 'loading' });
   const [pendingMode, setPendingMode] = useState<BookMode | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -106,6 +119,24 @@ export function BookDetailView({ bookId }: { bookId: string }) {
       if (!jpeg)
         return { status: 'failed', message: 'Questa immagine non si apre: scegline un’altra.' };
       const result = await uploadCover(book.id, jpeg);
+      if (result.status === 'ok') await load();
+      return result;
+    });
+  };
+
+  /** *Carica il file*: solo lo stesso file del libro (stessa impronta). */
+  const sendFile = async (file: File) => {
+    await run(async () => {
+      if (file.size !== book.fileBytes) {
+        return { status: 'failed', message: 'Non è il file di questo libro: scegline un altro.' };
+      }
+      const fingerprint = await sha256(new Uint8Array(await file.arrayBuffer()));
+      if (fingerprint !== book.fingerprint) {
+        return { status: 'failed', message: 'Non è il file di questo libro: scegline un altro.' };
+      }
+      setUploaded(0);
+      const result = await uploadBookFile(book.id, file, setUploaded);
+      setUploaded(null);
       if (result.status === 'ok') await load();
       return result;
     });
@@ -191,6 +222,37 @@ export function BookDetailView({ bookId }: { bookId: string }) {
             {book.progress.ready} di {book.progress.total} capitoli pronti
           </strong>
           <span>Il resto lo crea Claude Desktop sul PC: scrivi «{PROCESS_PROMPT}».</span>
+          {book.fileOnServer ? (
+            <span>Il file è sul server finché Claude Desktop non ha finito, poi si cancella.</span>
+          ) : fitsOnServer(book.fileBytes) ? (
+            <>
+              <span>
+                Se il file non è sul PC, caricalo: passa dal server solo finché Claude Desktop non
+                ha finito.
+              </span>
+              <input
+                ref={fileInput}
+                type="file"
+                accept=".pdf,.epub,application/pdf,application/epub+zip"
+                hidden
+                onChange={(event) => {
+                  const file = event.target.files?.[0];
+                  event.target.value = '';
+                  if (file) void sendFile(file);
+                }}
+              />
+              <button
+                type="button"
+                className="ef-link"
+                disabled={busy}
+                onClick={() => fileInput.current?.click()}
+              >
+                {uploaded === null
+                  ? 'Carica il file'
+                  : `Carico il file… ${String(Math.round(uploaded * 100))}%`}
+              </button>
+            </>
+          ) : null}
         </div>
       ) : null}
 
@@ -308,7 +370,8 @@ export function BookDetailView({ bookId }: { bookId: string }) {
           {confirmDelete ? (
             <div className="ef-lib-confirm">
               <p>
-                Il libro, il suo feed e la copertina spariscono da EpicFeed. Il file sul PC resta.
+                Il libro, il suo feed, la copertina e la copia del file sul server spariscono da
+                EpicFeed. Il file sul PC resta.
               </p>
               <div className="ef-seg">
                 <button

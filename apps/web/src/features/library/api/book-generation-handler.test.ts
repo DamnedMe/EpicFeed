@@ -7,6 +7,7 @@ import type { BookGenerationDeps } from './book-generation-handler';
 import {
   handleCreateBookFromDesktop,
   handleGetBookForDesktop,
+  handleGetFilePartForDesktop,
   handleListBooksToProcess,
   handlePutCoverFromDesktop,
   handleReportChapterError,
@@ -27,6 +28,7 @@ function deps(overrides: Partial<BookGenerationDeps> = {}): BookGenerationDeps {
     saveChapterFeed: () => Promise.resolve(progress),
     reportChapterError: () => Promise.resolve(),
     saveCover: () => Promise.resolve(),
+    readFilePart: () => Promise.resolve(new Uint8Array([1, 2, 3])),
     ...overrides,
   };
 }
@@ -206,5 +208,26 @@ describe('copertina da Claude Desktop', () => {
       deps(),
     );
     expect(unauthorized.status).toBe(401);
+  });
+
+  it('scarica una parte del file con il token, 404 se non è sul server', async () => {
+    const get = (part: string, d = deps(), auth?: string) =>
+      handleGetFilePartForDesktop(
+        request(`/api/generation/books/${bookId}/file/${part}`, {}, auth),
+        bookId,
+        part,
+        d,
+      );
+    const ok = await get('0');
+    expect(ok.status).toBe(200);
+    expect(ok.headers.get('content-type')).toBe('application/octet-stream');
+    expect([...new Uint8Array(await ok.arrayBuffer())]).toEqual([1, 2, 3]);
+    expect((await get('13')).status).toBe(404);
+    const missing = await get(
+      '0',
+      deps({ readFilePart: () => Promise.reject(new DomainError('NOT_FOUND', 'x')) }),
+    );
+    expect(missing.status).toBe(404);
+    expect((await get('0', deps(), 'sfg_sbagliato')).status).toBe(401);
   });
 });

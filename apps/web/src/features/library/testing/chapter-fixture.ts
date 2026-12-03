@@ -33,6 +33,7 @@ export const fixtureBook: BookDetail = {
   fileBytes: 4096,
   fingerprint: 'b'.repeat(64),
   coverPath: null,
+  fileOnServer: false,
   createdAt: '2026-11-29T10:00:00.000Z',
   updatedAt: '2026-11-29T10:00:00.000Z',
   progress: { ready: 2, total: 3, failed: 0, status: 'processing' },

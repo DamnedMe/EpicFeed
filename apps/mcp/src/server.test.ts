@@ -140,6 +140,7 @@ async function connect(
     readBook: vi.fn(() => Promise.reject(new Error('non usato'))),
     saveChapterFeed: vi.fn(() => Promise.reject(new Error('non usato'))),
     reportChapterError: vi.fn(() => Promise.reject(new Error('non usato'))),
+    downloadBookFilePart: vi.fn(() => Promise.reject(new Error('non usato'))),
     ...overrides,
   };
   const [clientSide, serverSide] = InMemoryTransport.createLinkedPair();

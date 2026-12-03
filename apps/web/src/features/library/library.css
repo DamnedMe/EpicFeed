@@ -570,3 +570,7 @@
 .ef-cover-mini .ef-cover-badge {
   display: none;
 }
+/* Carica il file (ADR 0027): link a sinistra, non a tutta larghezza. */
+.ef-lib-banner .ef-link {
+  align-self: flex-start;
+}

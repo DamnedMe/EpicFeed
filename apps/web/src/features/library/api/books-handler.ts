@@ -9,6 +9,7 @@ import type {
 import {
   COVER_MAX_BYTES,
   MAX_BOOK_REQUEST_BYTES,
+  SERVER_FILE_LIMITS,
   createBookRequestSchema,
   updateBookRequestSchema,
 } from '@epicfeed/library';
@@ -52,6 +53,14 @@ export interface BooksHandlerDeps {
   ) => Promise<StoredChapterFeed>;
   readonly saveCover: (userId: UserId, bookId: string, data: Uint8Array) => Promise<void>;
   readonly getCover: (userId: UserId, bookId: string) => Promise<BookCover>;
+  /** Copia temporanea del file per Claude Desktop (ADR 0027). */
+  readonly saveFilePart: (
+    userId: UserId,
+    bookId: string,
+    part: number,
+    data: Uint8Array,
+  ) => Promise<void>;
+  readonly completeFile: (userId: UserId, bookId: string) => Promise<void>;
   readonly logError: (error: unknown) => void;
 }
 
@@ -355,5 +364,76 @@ export async function handleGetCover(
     });
   } catch (error) {
     return failure(error, deps, 'Copertina non trovata.');
+  }
+}
+
+/** Indice di una parte del file nel percorso (al massimo 13 parti da 4 MB). */
+const filePartSchema = z.coerce.number().int().min(0).max(12);
+
+/**
+ * `PUT /api/books/:id/file/:part`: una parte del file del libro (ADR 0027),
+ * caricata dall'app perché Claude Desktop possa elaborarlo anche se il file
+ * non è sul PC. Le parti sono da 4 MB, sotto il limite di 4,5 MB per
+ * richiesta delle funzioni Vercel.
+ *
+ * @param request - Richiesta HTTP (corpo: byte `application/octet-stream`).
+ * @param rawId - Id del libro dal percorso.
+ * @param rawPart - Indice della parte dal percorso.
+ * @param deps - Servizi.
+ * @returns `{ saved: true }`.
+ */
+export async function handlePutFilePart(
+  request: Request,
+  rawId: string,
+  rawPart: string,
+  deps: BooksHandlerDeps,
+): Promise<Response> {
+  if (!isSameOrigin(request)) return apiError('FORBIDDEN', 'Richiesta non ammessa.');
+  const userId = await authenticate(deps);
+  if (userId instanceof Response) return userId;
+  const bookId = bookIdFrom(rawId);
+  if (!bookId) return apiError('NOT_FOUND', NO_BOOK);
+  const part = filePartSchema.safeParse(rawPart);
+  if (!part.success) return apiError('INVALID_REQUEST', 'Parte del file non valida.');
+  if (request.headers.get('content-type')?.split(';')[0]?.trim() !== 'application/octet-stream') {
+    return apiError('INVALID_REQUEST', 'La parte del file deve essere application/octet-stream.');
+  }
+  const limit = SERVER_FILE_LIMITS.partBytes;
+  const declared = Number(request.headers.get('content-length') ?? 0);
+  const data = declared > limit ? null : await readLimitedBytes(request, limit);
+  if (data === null) return apiError('PAYLOAD_TOO_LARGE', 'La parte del file supera 4 MB.');
+  try {
+    await deps.saveFilePart(userId, bookId, part.data, data);
+    return apiOk({ saved: true });
+  } catch (error) {
+    return failure(error, deps);
+  }
+}
+
+/**
+ * `POST /api/books/:id/file`: tutte le parti sono arrivate. Il server
+ * controlla numero e dimensione totale prima di rendere il file leggibile a
+ * Claude Desktop.
+ *
+ * @param request - Richiesta HTTP.
+ * @param rawId - Id del libro dal percorso.
+ * @param deps - Servizi.
+ * @returns `{ fileOnServer: true }`, oppure `422` se mancano parti.
+ */
+export async function handleCompleteFile(
+  request: Request,
+  rawId: string,
+  deps: BooksHandlerDeps,
+): Promise<Response> {
+  if (!isSameOrigin(request)) return apiError('FORBIDDEN', 'Richiesta non ammessa.');
+  const userId = await authenticate(deps);
+  if (userId instanceof Response) return userId;
+  const bookId = bookIdFrom(rawId);
+  if (!bookId) return apiError('NOT_FOUND', NO_BOOK);
+  try {
+    await deps.completeFile(userId, bookId);
+    return apiOk({ fileOnServer: true });
+  } catch (error) {
+    return failure(error, deps);
   }
 }

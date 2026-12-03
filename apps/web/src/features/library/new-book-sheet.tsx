@@ -1,13 +1,14 @@
 'use client';
 
 import type { BookMode, ClipLength } from '@epicfeed/library';
+import { fitsOnServer } from '@epicfeed/library';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Icon } from '../feed/icons';
 import { Sheet } from '../feed/sheets';
 import { BookCover } from './book-cover';
 import type { InspectedBook } from './book-inspector';
 import { inspectBook } from './book-inspector';
-import { createBook } from './library-client';
+import { createBook, uploadBookFile } from './library-client';
 import { PROCESS_PROMPT, formatBytes } from './library-view';
 
 const LENGTHS: readonly { value: ClipLength; label: string }[] = [
@@ -19,15 +20,17 @@ const LENGTHS: readonly { value: ClipLength; label: string }[] = [
 type Step =
   | { readonly kind: 'pick'; readonly problem?: string }
   | { readonly kind: 'reading'; readonly name: string }
-  | { readonly kind: 'ready'; readonly book: InspectedBook }
+  | { readonly kind: 'ready'; readonly book: InspectedBook; readonly file: File }
   | { readonly kind: 'no-outline'; readonly book: InspectedBook };
 
 /**
  * Foglio *Nuovo libro* (ADR 0022, scelta 1): lo studente sceglie un PDF o un
  * EPUB, l'app lo legge nel browser (titolo, capitoli, copertina, impronta) e
  * lui decide se studiarlo o solo leggerlo, quali capitoli includere e quanto
- * lunghe le clip. Il file non viene caricato: Claude Desktop lo ritrova sul PC
- * dall'impronta e crea il feed.
+ * lunghe le clip. Poi l'app carica il file sul server (ADR 0027), così Claude
+ * Desktop lo elabora anche se il libro arriva dal telefono; il server lo
+ * cancella quando tutti i capitoli sono pronti. Oltre 50 MB il file non si
+ * carica e Claude Desktop lo cerca sul PC dall'impronta.
  */
 export function NewBookSheet({
   onClose,
@@ -43,6 +46,8 @@ export function NewBookSheet({
   const [included, setIncluded] = useState<ReadonlySet<number>>(new Set());
   const [showChapters, setShowChapters] = useState(false);
   const [saving, setSaving] = useState(false);
+  /** Avanzamento del caricamento del file (0–1), `null` se non è in corso. */
+  const [uploaded, setUploaded] = useState<number | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
 
   /** Legge il file scelto. */
@@ -51,7 +56,9 @@ export function NewBookSheet({
     try {
       const book = await inspectBook(file);
       setIncluded(new Set(book.chapters.map((chapter) => chapter.position)));
-      setStep(book.chapters.length === 0 ? { kind: 'no-outline', book } : { kind: 'ready', book });
+      setStep(
+        book.chapters.length === 0 ? { kind: 'no-outline', book } : { kind: 'ready', book, file },
+      );
     } catch (error) {
       setStep({
         kind: 'pick',
@@ -61,14 +68,29 @@ export function NewBookSheet({
   };
 
   /** *Crea il feed*. */
-  const create = async (book: InspectedBook) => {
+  const create = async (book: InspectedBook, file: File) => {
     if (saving || included.size === 0) return;
     setSaving(true);
     setProblem(null);
+    // Ripetere dopo un errore è sicuro: lo stesso file restituisce lo stesso libro.
     const result = await createBook(book, { mode, clipLength: length, included });
+    if (result.status !== 'ok') {
+      setSaving(false);
+      setProblem(result.message);
+      return;
+    }
+    if (fitsOnServer(file.size)) {
+      setUploaded(0);
+      const upload = await uploadBookFile(result.value, file, setUploaded);
+      setUploaded(null);
+      if (upload.status === 'failed') {
+        setSaving(false);
+        setProblem(`Il libro c’è, ma il file non è arrivato: ${upload.message}`);
+        return;
+      }
+    }
     setSaving(false);
-    if (result.status === 'ok') onCreated(result.value);
-    else setProblem(result.message);
+    onCreated(result.value);
   };
 
   const toggleChapter = (position: number) => {
@@ -95,8 +117,7 @@ export function NewBookSheet({
       {step.kind === 'pick' ? (
         <div className="ef-lib-pick">
           <p>
-            Scegli un PDF o un EPUB senza DRM. Il file resta sul tuo dispositivo: EpicFeed legge
-            solo titolo, capitoli e copertina.
+            Scegli un PDF o un EPUB senza DRM, dal telefono o dal PC. Il libro è visibile solo a te.
           </p>
           {step.problem ? (
             <p className="ef-lib-problem" role="alert">
@@ -107,7 +128,8 @@ export function NewBookSheet({
             Scegli il file
           </button>
           <p className="ef-lib-note">
-            Il feed lo crea Claude Desktop sul PC: tieni il file anche lì, per esempio in
+            Il feed lo crea Claude Desktop sul PC: il file passa dal server solo finché non ha
+            finito, poi si cancella. Oltre 50 MB tienilo sul PC, per esempio in
             Documenti\EpicFeed\Libri o in Download.
           </p>
         </div>
@@ -219,8 +241,10 @@ export function NewBookSheet({
           </div>
 
           <p className="ef-lib-note">
-            Il file resta sul tuo dispositivo. Il libro è visibile solo a te. Poi, in Claude Desktop
-            sul PC: «{PROCESS_PROMPT}».
+            {fitsOnServer(step.file.size)
+              ? 'Il file passa dal server solo finché Claude Desktop non ha finito, poi si cancella.'
+              : 'Il file supera 50 MB: resta sul tuo dispositivo, tienilo anche sul PC.'}{' '}
+            Il libro è visibile solo a te. Poi, in Claude Desktop sul PC: «{PROCESS_PROMPT}».
           </p>
           {problem ? (
             <p className="ef-lib-problem" role="alert">
@@ -234,9 +258,15 @@ export function NewBookSheet({
             type="button"
             className="ef-cta"
             disabled={saving || included.size === 0}
-            onClick={() => void create(step.book)}
+            onClick={() => void create(step.book, step.file)}
           >
-            {saving ? 'Creo il libro…' : 'Crea il feed'}
+            {uploaded !== null
+              ? `Carico il file… ${String(Math.round(uploaded * 100))}%`
+              : saving
+                ? 'Creo il libro…'
+                : problem
+                  ? 'Riprova'
+                  : 'Crea il feed'}
           </button>
         </div>
       ) : null}

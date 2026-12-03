@@ -3,6 +3,7 @@ import { DomainError } from '@epicfeed/shared';
 import { describe, expect, it, vi } from 'vitest';
 import type { BooksHandlerDeps } from './books-handler';
 import {
+  handleCompleteFile,
   handleCreateBook,
   handleDeleteBook,
   handleGetBook,
@@ -10,6 +11,7 @@ import {
   handleGetCover,
   handleListBooks,
   handlePutCover,
+  handlePutFilePart,
   handleUpdateBook,
 } from './books-handler';
 
@@ -45,6 +47,8 @@ function deps(overrides: Partial<BooksHandlerDeps> = {}): BooksHandlerDeps {
     getChapterFeed: () => Promise.resolve({ bookId, position: 0 } as StoredChapterFeed),
     saveCover: () => Promise.resolve(),
     getCover: () => Promise.resolve({ data: jpeg, updatedAt: '2026-11-29T12:00:00.000Z' }),
+    saveFilePart: () => Promise.resolve(),
+    completeFile: () => Promise.resolve(),
     logError: vi.fn(),
     ...overrides,
   };
@@ -219,5 +223,48 @@ describe('copertina', () => {
         )
       ).status,
     ).toBe(401);
+  });
+});
+
+describe('file del libro per Claude Desktop (ADR 0027)', () => {
+  const part = (body: BodyInit, headers: Record<string, string> = {}, index = '0') =>
+    handlePutFilePart(
+      new Request(`${origin}/api/books/${bookId}/file/${index}`, {
+        method: 'PUT',
+        headers: { origin, 'content-type': 'application/octet-stream', ...headers },
+        body,
+      }),
+      bookId,
+      index,
+      deps({ saveFilePart }),
+    );
+  const saveFilePart = vi.fn(() => Promise.resolve());
+
+  it('salva una parte dalla stessa origine', async () => {
+    const data = new Uint8Array([1, 2, 3]);
+    expect((await part(data, {}, '1')).status).toBe(200);
+    expect(saveFilePart).toHaveBeenCalledWith(user, bookId, 1, data);
+  });
+
+  it('rifiuta altre origini, altri tipi, indici e parti troppo grandi', async () => {
+    const data = new Uint8Array([1]);
+    expect((await part(data, { origin: 'https://x.test' })).status).toBe(403);
+    expect((await part(data, { 'content-type': 'text/plain' })).status).toBe(400);
+    expect((await part(data, {}, '13')).status).toBe(400);
+    expect((await part(new Uint8Array(4 * 1024 * 1024 + 1))).status).toBe(413);
+  });
+
+  it('chiude il caricamento o dice che mancano parti', async () => {
+    const close = (completeFile: BooksHandlerDeps['completeFile']) =>
+      handleCompleteFile(
+        new Request(`${origin}/api/books/${bookId}/file`, { method: 'POST', headers: { origin } }),
+        bookId,
+        deps({ completeFile }),
+      );
+    expect((await close(() => Promise.resolve())).status).toBe(200);
+    const missing = await close(() =>
+      Promise.reject(new DomainError('INVALID_CONTENT', 'Il file non è arrivato tutto: riprova')),
+    );
+    expect(missing.status).toBe(422);
   });
 });

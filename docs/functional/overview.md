@@ -69,7 +69,7 @@ Sezione dedicata con la libreria personale: copertine, filtro Tutti/Studio/Lettu
 - **Studiare**: clip per concetto, quiz a fine capitolo e ripasso degli errori, come per le lezioni Epicode;
 - **Solo leggere**: un feed di passaggi chiave e idee del capitolo, con Salva, Chiedi, Pagina (il punto del libro) e Studia (passa alla modalità studio).
 
-Si possono anche scegliere i capitoli da includere e la lunghezza delle clip. La trasformazione si avvia da Claude Desktop sul PC; durante l'elaborazione la libreria mostra il capitolo a cui è arrivata. Il file resta sul PC e il libro è visibile solo a chi l'ha caricato.
+Si possono anche scegliere i capitoli da includere e la lunghezza delle clip. La trasformazione si avvia da Claude Desktop sul PC; durante l'elaborazione la libreria mostra il capitolo a cui è arrivata. Il file passa dal server solo finché Claude Desktop non ha finito (così un libro aggiunto dal telefono si elabora senza copiarlo sul PC), poi si cancella; il libro è visibile solo a chi l'ha caricato.
 
 ## Aspetto
 Tema scuro, chiaro o automatico, e cinque colori di accento: electric violet (predefinito), racing red, blu oltremare, turchese e verde lime. Al primo avvio l'app è in tema scuro con electric violet; in automatico segue il tema chiaro o scuro del telefono o del computer. Il cambio è immediato, senza ricaricare. Tutte le combinazioni rispettano il contrasto minimo per una lettura comoda (WCAG AA). Vedi [design-system.md](../design-system.md).

@@ -1,6 +1,6 @@
-import { and, asc, count, desc, eq, ne } from 'drizzle-orm';
+import { and, asc, count, desc, eq, ne, sql } from 'drizzle-orm';
 import type { UserId } from '@epicfeed/shared';
-import { bookChapters, bookCovers, books, withUserRls } from '@epicfeed/db';
+import { bookChapters, bookCovers, bookFileParts, books, withUserRls } from '@epicfeed/db';
 import type { Database } from '@epicfeed/db';
 import type {
   BookFormat,
@@ -279,6 +279,96 @@ export class DrizzleBookRepository implements BookRepository {
     });
   }
 
+  /** {@inheritDoc BookRepository.saveFilePart} */
+  async saveFilePart(
+    userId: UserId,
+    bookId: string,
+    part: number,
+    data: Uint8Array,
+  ): Promise<boolean> {
+    return this.db.transaction(async (tx) => {
+      // Ogni parte nuova rende la copia incompleta finché l'app non la chiude.
+      const updated = await tx
+        .update(books)
+        .set({ fileUploadedAt: null })
+        .where(and(eq(books.id, bookId), eq(books.userId, userId)))
+        .returning({ id: books.id });
+      if (updated.length === 0) return false;
+      if (part === 0) {
+        // Si ricomincia: via le parti di un caricamento precedente.
+        await tx
+          .delete(bookFileParts)
+          .where(and(eq(bookFileParts.bookId, bookId), eq(bookFileParts.userId, userId)));
+      }
+      await tx
+        .insert(bookFileParts)
+        .values({ bookId, userId, part, data })
+        .onConflictDoUpdate({ target: [bookFileParts.bookId, bookFileParts.part], set: { data } });
+      return true;
+    });
+  }
+
+  /** {@inheritDoc BookRepository.completeFile} */
+  async completeFile(
+    userId: UserId,
+    bookId: string,
+    expected: { parts: number; bytes: number },
+    at: Date,
+  ): Promise<'ok' | 'incomplete' | 'not-found'> {
+    return this.db.transaction(async (tx) => {
+      const [book] = await tx
+        .select({ id: books.id })
+        .from(books)
+        .where(and(eq(books.id, bookId), eq(books.userId, userId)))
+        .for('update');
+      if (!book) return 'not-found';
+      const [stored] = await tx
+        .select({
+          parts: count(),
+          bytes: sql<string>`coalesce(sum(octet_length(${bookFileParts.data})), 0)`,
+        })
+        .from(bookFileParts)
+        .where(and(eq(bookFileParts.bookId, bookId), eq(bookFileParts.userId, userId)));
+      if (stored?.parts !== expected.parts || Number(stored.bytes) !== expected.bytes) {
+        return 'incomplete';
+      }
+      await tx.update(books).set({ fileUploadedAt: at }).where(eq(books.id, bookId));
+      return 'ok';
+    });
+  }
+
+  /** {@inheritDoc BookRepository.loadFilePart} */
+  async loadFilePart(userId: UserId, bookId: string, part: number): Promise<Uint8Array | null> {
+    const [row] = await withUserRls(this.db, userId, (tx) =>
+      tx
+        .select({ data: bookFileParts.data })
+        .from(bookFileParts)
+        .innerJoin(books, eq(books.id, bookFileParts.bookId))
+        .where(
+          and(
+            eq(bookFileParts.bookId, bookId),
+            eq(bookFileParts.part, part),
+            // Solo una copia chiusa: mai un file a metà caricamento.
+            sql`${books.fileUploadedAt} is not null`,
+          ),
+        ),
+    );
+    return row ? new Uint8Array(row.data) : null;
+  }
+
+  /** {@inheritDoc BookRepository.deleteFile} */
+  async deleteFile(userId: UserId, bookId: string): Promise<void> {
+    await this.db.transaction(async (tx) => {
+      await tx
+        .delete(bookFileParts)
+        .where(and(eq(bookFileParts.bookId, bookId), eq(bookFileParts.userId, userId)));
+      await tx
+        .update(books)
+        .set({ fileUploadedAt: null })
+        .where(and(eq(books.id, bookId), eq(books.userId, userId)));
+    });
+  }
+
   /** {@inheritDoc BookRepository.markChapter} */
   async markChapter(
     userId: UserId,
@@ -318,6 +408,7 @@ function toBook(row: BookRow): StoredBook {
     fileBytes: row.fileBytes,
     fingerprint: row.fingerprint,
     coverPath: row.coverPath,
+    fileOnServer: row.fileUploadedAt !== null,
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
   };

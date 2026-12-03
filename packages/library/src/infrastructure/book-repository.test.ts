@@ -4,6 +4,7 @@ import type { UserId } from '@epicfeed/shared';
 import type { Database } from '@epicfeed/db';
 import { setupTestDatabase as setup, TEST_USERS } from '@epicfeed/db/testing';
 import {
+  CompleteBookFile,
   CreateBook,
   DeleteBook,
   GetBook,
@@ -11,10 +12,12 @@ import {
   GetChapterFeed,
   ListBooks,
   ListBooksToProcess,
+  ReadBookFilePart,
   ReportChapterError,
   SaveBookCover,
   SaveChapterFeed,
   UpdateBook,
+  UploadBookFilePart,
 } from '../application/books.js';
 import type { NewBook } from '../application/books.js';
 import { readFeed, studyFeed } from '../testing.js';
@@ -175,5 +178,29 @@ describe('DrizzleBookRepository', () => {
     await expect(new GetBookCover(repo).execute(bruno, bookId)).rejects.toMatchObject({
       code: 'NOT_FOUND',
     });
+  });
+
+  it('tiene la copia del file finché il libro non è pronto, solo per il proprietario', async () => {
+    const base = newBook('7'.repeat(64));
+    const book = { ...base, fileBytes: 6, chapters: base.chapters.slice(0, 1) };
+    const { bookId } = await new CreateBook(repo).execute(anna, book);
+    await new UploadBookFilePart(repo).execute(anna, bookId, 0, new Uint8Array([1, 2, 3, 4, 5, 6]));
+    const read = new ReadBookFilePart(repo);
+    // Prima della chiusura il file non si legge.
+    await expect(read.execute(anna, bookId, 0)).rejects.toMatchObject({ code: 'NOT_FOUND' });
+    await new CompleteBookFile(repo, clock).execute(anna, bookId);
+    expect((await new GetBook(repo).execute(anna, bookId)).fileOnServer).toBe(true);
+    expect([...(await read.execute(anna, bookId, 0))]).toEqual([1, 2, 3, 4, 5, 6]);
+    await expect(read.execute(bruno, bookId, 0)).rejects.toMatchObject({ code: 'NOT_FOUND' });
+
+    const save = new SaveChapterFeed(repo, clock);
+    await save.execute(anna, bookId, 0, { mode: 'study', promptVersion, feed: studyFeed });
+    expect((await new GetBook(repo).execute(anna, bookId)).fileOnServer).toBe(false);
+    const [left] = await pg
+      .query<{ n: number }>('select count(*)::int as n from book_file_parts where book_id = $1', [
+        bookId,
+      ])
+      .then((result) => result.rows);
+    expect(left?.n).toBe(0);
   });
 });

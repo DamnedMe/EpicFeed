@@ -1,7 +1,9 @@
 /**
  * Libri personali (M7, ADR 0005): catalogo e capitoli con il feed generato da
  * Claude Desktop. Area privata: ogni riga la vede solo il proprietario, niente
- * condivisione né deduplica tra studenti. Il file del libro non arriva mai qui.
+ * condivisione né deduplica tra studenti. Il file del libro arriva qui solo
+ * di passaggio (ADR 0027): caricato dall'app, resta in `book_file_parts`
+ * finché Claude Desktop non ha elaborato tutti i capitoli.
  */
 import { sql } from 'drizzle-orm';
 import {
@@ -13,6 +15,7 @@ import {
   jsonb,
   pgPolicy,
   pgTable,
+  primaryKey,
   text,
   timestamp,
   unique,
@@ -42,6 +45,11 @@ export const books = pgTable(
     fingerprint: text('fingerprint').notNull(),
     /** Percorso della copertina nel bucket privato; null = copertina tipografica. */
     coverPath: text('cover_path'),
+    /**
+     * Quando l'app ha finito di caricare il file sul server (ADR 0027);
+     * null = nessuna copia completa sul server.
+     */
+    fileUploadedAt: timestamp('file_uploaded_at', { withTimezone: true }),
     createdAt: createdAt(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
   },
@@ -155,6 +163,40 @@ export const bookCovers = pgTable(
   (t) => [
     check('book_covers_data_check', sql`octet_length(data) between 1 and 307200`),
     pgPolicy('book_covers_select_own', {
+      for: 'select',
+      to: authenticatedRole,
+      using: sql`${t.userId} = ${authUid}`,
+    }),
+  ],
+).enableRLS();
+
+/**
+ * Copia temporanea del file di un libro (ADR 0027), in parti da 4 MB perché
+ * ogni richiesta alle funzioni Vercel resta sotto 4,5 MB. La carica l'app
+ * (anche dal telefono), la scarica Claude Desktop quando il file non è sul PC
+ * e si cancella quando tutti i capitoli sono pronti o il libro viene eliminato.
+ */
+export const bookFileParts = pgTable(
+  'book_file_parts',
+  {
+    bookId: uuid('book_id')
+      .notNull()
+      .references(() => books.id, { onDelete: 'cascade' }),
+    /** Copia del proprietario del libro: la policy non deve leggere `books`. */
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => authUsers.id, { onDelete: 'cascade' }),
+    part: integer('part').notNull(),
+    data: bytea('data').notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.bookId, t.part] }),
+    // 13 parti da 4 MB coprono il limite di 50 MB della copia sul server.
+    check('book_file_parts_part_check', sql`part between 0 and 12`),
+    check('book_file_parts_data_check', sql`octet_length(data) between 1 and 4194304`),
+    index('book_file_parts_user_idx').on(t.userId),
+    pgPolicy('book_file_parts_select_own', {
       for: 'select',
       to: authenticatedRole,
       using: sql`${t.userId} = ${authUid}`,

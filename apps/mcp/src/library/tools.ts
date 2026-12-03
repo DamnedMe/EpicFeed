@@ -14,6 +14,9 @@ import { issuesResult, text, withErrors } from '../tool-results.js';
 import type { BookFile } from './book-file.js';
 import { openBookFile } from './book-file.js';
 import type { BookLocator } from './locator.js';
+import { defaultBookFolders } from './locator.js';
+import type { ServerBookFile } from './server-copy.js';
+import { downloadBookFile, saveBookCopy } from './server-copy.js';
 import { BOOK_CHAPTER_INSTRUCTIONS, BOOK_PROMPT_VERSION } from './prompt.js';
 
 /** Operazioni dell'API usate dagli strumenti dei libri (sostituibili nei test). */
@@ -25,22 +28,37 @@ export type LibraryApi = Pick<
   | 'readBook'
   | 'saveChapterFeed'
   | 'reportChapterError'
+  | 'downloadBookFilePart'
 >;
 
 /** File dei libri sul PC (sostituibili nei test). */
 export interface BookFiles {
   open(path: string): Promise<BookFile>;
   readonly locator: Pick<BookLocator, 'find' | 'remember'>;
+  /**
+   * Salva sul PC il file scaricato dal server (ADR 0027).
+   *
+   * @returns Il percorso del file salvato.
+   */
+  saveCopy(book: Pick<ServerBookFile, 'title' | 'format'>, data: Uint8Array): Promise<string>;
 }
 
 /**
  * File reali del PC.
  *
  * @param locator - Ricerca dei file con l'indice locale.
+ * @param folder - Dove salvare i file scaricati dal server (`Documenti\EpicFeed\Libri`).
  * @returns L'accesso ai file.
  */
-export function defaultBookFiles(locator: BookLocator): BookFiles {
-  return { open: openBookFile, locator };
+export function defaultBookFiles(
+  locator: BookLocator,
+  folder: string = defaultBookFolders()[0] ?? '.',
+): BookFiles {
+  return {
+    open: openBookFile,
+    locator,
+    saveCopy: (book, data) => saveBookCopy(folder, book, data),
+  };
 }
 
 type Book = Awaited<ReturnType<LibraryApi['readBook']>>;
@@ -215,14 +233,28 @@ export function registerLibraryTools(server: McpServer, api: LibraryApi, files: 
             : book.chapters.find((item) => item.position === capitolo);
         if (!chapter) return text(`"${book.title}" non ha capitoli da elaborare.`);
 
-        const path = await files.locator.find(book, percorso);
+        let path = await files.locator.find(book, percorso);
+        let downloadedTo: string | null = null;
+        if (!path && book.fileOnServer) {
+          // Libro aggiunto dal telefono: il file è sul server finché il libro non è pronto.
+          const download = await fileOrError(async () => {
+            const data = await downloadBookFile(book, (part) =>
+              api.downloadBookFilePart(book.id, part),
+            );
+            const saved = await files.saveCopy(book, data);
+            await files.locator.remember(book.id, saved);
+            return saved;
+          });
+          if (!download.ok) return download.result;
+          path = downloadedTo = download.value;
+        }
         if (!path) {
           return {
             isError: true,
             content: [
               {
                 type: 'text',
-                text: `Non trovo sul PC il file di "${book.title}" (${book.format.toUpperCase()}, ${(book.fileBytes / 1_048_576).toFixed(1)} MB) in Documenti\\EpicFeed\\Libri, Documenti, Download o Scrivania. Chiedi allo studente dove si trova e richiama leggi_capitolo con percorso.`,
+                text: `Non trovo sul PC il file di "${book.title}" (${book.format.toUpperCase()}, ${(book.fileBytes / 1_048_576).toFixed(1)} MB) in Documenti\\EpicFeed\\Libri, Documenti, Download o Scrivania, e non è sul server di EpicFeed. Chiedi allo studente dove si trova e richiama leggi_capitolo con percorso; oppure, se il file è sul telefono, può caricarlo dall'app (Libri › il libro › Carica il file, fino a 50 MB) e poi richiami leggi_capitolo.`,
               },
             ],
           };
@@ -242,6 +274,9 @@ export function registerLibraryTools(server: McpServer, api: LibraryApi, files: 
           `Libro: "${book.title}"${book.author ? ` di ${book.author}` : ''} (${book.format.toUpperCase()}, lingua ${book.language})`,
           `libro_id: ${book.id} · capitolo: ${String(chapter.position)} · modalita: ${book.mode} · lunghezza: ${book.clipLength}`,
           `Capitolo ${String(chapter.position)}: ${chapter.title}${pages}`,
+          downloadedTo
+            ? `Il file non era sul PC: l'ho scaricato da EpicFeed e salvato in ${downloadedTo}. Il server lo cancella quando tutti i capitoli sono pronti.`
+            : '',
           content.truncated
             ? 'Il capitolo è molto lungo: qui sotto c’è solo la prima parte. Lavora su questa.'
             : '',

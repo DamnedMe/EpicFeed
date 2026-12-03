@@ -20,5 +20,6 @@ export function bookGenerationDeps(): BookGenerationDeps {
     reportChapterError: (userId, bookId, position, error) =>
       services.reportChapterError.execute(userId, bookId, position, error),
     saveCover: (userId, bookId, data) => services.saveBookCover.execute(userId, bookId, data),
+    readFilePart: (userId, bookId, part) => services.readBookFilePart.execute(userId, bookId, part),
   };
 }

@@ -1,9 +1,14 @@
 import type { BookDetail, BookMode, BookSummary, ClipLength } from '@epicfeed/library';
 import {
+  SERVER_FILE_LIMITS,
   bookDetailSchema,
   bookResponseSchema,
   booksResponseSchema,
   chapterFeedResponseSchema,
+  fileCompletedResponseSchema,
+  filePartCount,
+  filePartSavedResponseSchema,
+  fitsOnServer,
 } from '@epicfeed/library';
 import * as z from 'zod';
 import type { KeyValueStore } from '../feed/storage';
@@ -183,6 +188,58 @@ export async function uploadCover(
     fetchFn,
   );
   return result.status === 'ok' ? { status: 'ok', value: true } : result;
+}
+
+/**
+ * Carica il file del libro sul server (ADR 0027), una parte da 4 MB alla
+ * volta, poi chiude il caricamento. Serve a Claude Desktop quando il file non
+ * è sul PC (libro aggiunto dal telefono); il server lo cancella quando tutti i
+ * capitoli sono pronti. Ogni parte si ritenta una volta se la rete cade.
+ *
+ * @param bookId - Libro già creato.
+ * @param file - Il file scelto dallo studente (stesso contenuto del libro).
+ * @param onProgress - Avanzamento da 0 a 1, dopo ogni parte.
+ * @param fetchFn - Fetch del browser.
+ * @returns L'esito.
+ */
+export async function uploadBookFile(
+  bookId: string,
+  file: Blob,
+  onProgress: (done: number) => void = () => undefined,
+  fetchFn: FetchLike = browserFetch,
+): Promise<LibraryResult<true>> {
+  if (!fitsOnServer(file.size)) {
+    return {
+      status: 'failed',
+      message: 'Il file supera 50 MB: aggiungilo dal PC con Claude Desktop.',
+    };
+  }
+  const base = `/api/books/${encodeURIComponent(bookId)}/file`;
+  const parts = filePartCount(file.size);
+  for (let part = 0; part < parts; part += 1) {
+    const start = part * SERVER_FILE_LIMITS.partBytes;
+    const body = file.slice(start, start + SERVER_FILE_LIMITS.partBytes);
+    const send = () =>
+      call(
+        `${base}/${String(part)}`,
+        { method: 'PUT', headers: { 'content-type': 'application/octet-stream' }, body },
+        filePartSavedResponseSchema,
+        'Non sono riuscito a caricare il file: riprova.',
+        fetchFn,
+      );
+    let result = await send();
+    if (result.status === 'failed' && result.message === OFFLINE) result = await send();
+    if (result.status === 'failed') return result;
+    onProgress((part + 1) / parts);
+  }
+  const closed = await call(
+    base,
+    { method: 'POST' },
+    fileCompletedResponseSchema,
+    'Non sono riuscito a caricare il file: riprova.',
+    fetchFn,
+  );
+  return closed.status === 'ok' ? { status: 'ok', value: true } : closed;
 }
 
 /** Modifiche alla scheda del libro. */

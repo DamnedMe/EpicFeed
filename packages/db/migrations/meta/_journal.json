@@ -176,6 +176,20 @@
       "when": 1796046405948,
       "tag": "0024_event_retention",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1796307275568,
+      "tag": "0025_book_file_parts",
+      "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1796307280857,
+      "tag": "0026_harden_grants_book_file_parts",
+      "breakpoints": true
     }
   ]
 }
