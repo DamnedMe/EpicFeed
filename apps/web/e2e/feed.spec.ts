@@ -696,6 +696,7 @@ test.describe('Libri', () => {
     await expect(page.getByRole('heading', { name: 'Heaps and Priority Queues' })).toBeVisible();
     await expect(page.getByText('0 di 2 capitoli pronti')).toBeVisible();
     await expect(page.getByText('escluso · p. 4')).toBeVisible();
+    await expect(page.getByText(/Il file è sul server finché Claude Desktop/)).toBeVisible();
     expect(
       await page.evaluate(() =>
         sessionStorage.getItem('fake-cover-80000000-0000-4000-8000-000000000001'),

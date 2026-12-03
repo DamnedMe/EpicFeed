@@ -19,6 +19,8 @@ interface FakeBook {
   fileBytes: number;
   fingerprint: string;
   coverPath: string | null;
+  /** Copia del file sul server (ADR 0027), dopo `POST /api/books/:id/file`. */
+  fileOnServer?: boolean;
   createdAt: string;
   updatedAt: string;
   chapters: {
@@ -172,6 +174,20 @@ window.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
     return Response.json({
       chapter: { ...fixtureChapter(position, owner.mode), bookId: owner.id },
     });
+  }
+  // File del libro per Claude Desktop (ADR 0027): parti accettate, poi la chiusura.
+  const fileMatch = /^\/api\/books\/([\w-]+)\/file(\/\d+)?$/.exec(url);
+  if (fileMatch) {
+    const owner = books.find((item) => item.id === fileMatch[1]);
+    if (!owner) {
+      return Response.json(
+        { error: { code: 'NOT_FOUND', message: 'Libro non trovato.' } },
+        { status: 404 },
+      );
+    }
+    if (fileMatch[2]) return Response.json({ saved: true });
+    write(books.map((item) => (item.id === owner.id ? { ...item, fileOnServer: true } : item)));
+    return Response.json({ fileOnServer: true });
   }
   const match = /^\/api\/books\/([\w-]+)(\/cover)?/.exec(url);
   const book = match ? books.find((item) => item.id === match[1]) : undefined;
