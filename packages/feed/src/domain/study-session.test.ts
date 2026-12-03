@@ -2,9 +2,10 @@ import { describe, expect, it } from 'vitest';
 import {
   answerPoints,
   buildStudySequence,
+  DEFAULT_SESSION_MINUTES,
   POINTS,
   quizReadyAt,
-  SESSION_MS,
+  sessionMs,
 } from './study-session.js';
 
 let cardCount = 0;
@@ -126,6 +127,18 @@ describe('answerPoints', () => {
     expect(answerPoints(2)).toBe(12);
     expect(answerPoints(9)).toBe(POINTS.answer + POINTS.streakMax);
     expect(answerPoints(0)).toBe(POINTS.answer);
-    expect(SESSION_MS).toBe(300_000);
+  });
+});
+
+describe('sessionMs', () => {
+  it('usa la durata scelta, 20 minuti di base', () => {
+    expect(DEFAULT_SESSION_MINUTES).toBe(20);
+    expect(sessionMs(5)).toBe(300_000);
+    expect(sessionMs(25)).toBe(1_500_000);
+  });
+
+  it('torna alla durata predefinita con un valore fuori elenco', () => {
+    expect(sessionMs(7)).toBe(1_200_000);
+    expect(sessionMs(Number.NaN)).toBe(1_200_000);
   });
 });

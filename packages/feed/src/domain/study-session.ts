@@ -142,5 +142,23 @@ export function answerPoints(streak: number): number {
   return POINTS.answer + bonus;
 }
 
-/** Durata di una sessione di studio. */
-export const SESSION_MS = 5 * 60 * 1000;
+/** Durate di sessione tra cui scegliere in *Io*, in minuti. */
+export const SESSION_MINUTES = [5, 10, 15, 20, 25, 30] as const;
+
+/** Durata di una sessione di studio, in minuti. */
+export type SessionMinutes = (typeof SESSION_MINUTES)[number];
+
+/** Durata predefinita: un blocco di studio da 20 minuti, alla pomodoro (ADR 0026). */
+export const DEFAULT_SESSION_MINUTES: SessionMinutes = 20;
+
+/**
+ * Durata della sessione in millisecondi. Un valore fuori elenco (preferenza
+ * vecchia o alterata) torna alla durata predefinita.
+ *
+ * @param minutes - Durata scelta in *Io*.
+ * @returns La durata in millisecondi.
+ */
+export function sessionMs(minutes: number): number {
+  const valid = (SESSION_MINUTES as readonly number[]).includes(minutes);
+  return (valid ? minutes : DEFAULT_SESSION_MINUTES) * 60 * 1000;
+}

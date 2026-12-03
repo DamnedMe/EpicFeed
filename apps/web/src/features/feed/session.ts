@@ -1,4 +1,4 @@
-/** Sessione di studio da 5 minuti (M3, ADR 0015): punti, serie e schede viste. */
+/** Sessione di studio (M3, ADR 0015; durata scelta in Io, ADR 0026): punti, serie e schede viste. */
 export interface Session {
   readonly startedAt: number;
   readonly points: number;

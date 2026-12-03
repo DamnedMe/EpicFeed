@@ -1,7 +1,7 @@
 /**
  * `@epicfeed/feed`: il feed di studio (ADR 0011, 0013, 0015, 0019). Regole
  * delle schede a battute e delle domande, allineamento ai minuti dei video,
- * sessioni da 5 minuti, casi d'uso di generazione (Claude Desktop via MCP),
+ * sessioni di studio a durata scelta, casi d'uso di generazione (Claude Desktop via MCP),
  * slide e feed per materia, correzioni personali (Segnala errore), contratti scambiati con server MCP e web app.
  * L'infrastruttura (Drizzle) si importa da `@epicfeed/feed/infrastructure`.
  *

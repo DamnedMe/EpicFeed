@@ -1,3 +1,4 @@
+import { DEFAULT_SESSION_MINUTES, SESSION_MINUTES } from '@epicfeed/feed';
 import * as z from 'zod';
 
 /**
@@ -107,6 +108,11 @@ export const preferencesSchema = z.object({
   layout: z.enum(['auto', 'phone', 'desktop']).catch('auto'),
   /** Pannello della lezione in desktop: `null` finché lo studente non lo apre o chiude a mano. */
   lessonPanel: z.boolean().nullable().catch(null),
+  /** Durata della sessione di studio in minuti: 20 di base, alla pomodoro. */
+  sessionMinutes: z
+    .number()
+    .refine((minutes) => (SESSION_MINUTES as readonly number[]).includes(minutes))
+    .catch(DEFAULT_SESSION_MINUTES),
 });
 export type Preferences = z.infer<typeof preferencesSchema>;
 export const DEFAULT_PREFERENCES: Preferences = {
@@ -119,6 +125,7 @@ export const DEFAULT_PREFERENCES: Preferences = {
   introSeen: false,
   layout: 'auto',
   lessonPanel: null,
+  sessionMinutes: DEFAULT_SESSION_MINUTES,
 };
 
 /** Scheda salvata con il doppio tocco, con quanto serve per elencarla in *Io*. */

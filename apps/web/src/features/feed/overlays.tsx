@@ -59,14 +59,24 @@ export interface SessionSummary {
   readonly bestStreak: number;
 }
 
-/** Fine della sessione da 5 minuti, con il riepilogo (ADR 0015, punto 2). */
+/**
+ * Fine della sessione, con il riepilogo (ADR 0015, punto 2).
+ *
+ * @param props.summary - Riepilogo della sessione.
+ * @param props.sessionMinutes - Durata scelta in *Io*, per *Altri N minuti* (ADR 0026).
+ * @param props.showPoints - Mostra i punti.
+ * @param props.onAgain - Riparte con un'altra sessione.
+ * @param props.onClose - Chiude e porta a *Io*.
+ */
 export function SessionEnd({
   summary,
+  sessionMinutes,
   showPoints,
   onAgain,
   onClose,
 }: {
   summary: SessionSummary;
+  sessionMinutes: number;
   showPoints: boolean;
   onAgain: () => void;
   onClose: () => void;
@@ -110,7 +120,7 @@ export function SessionEnd({
         </div>
       </div>
       <button ref={button} type="button" className="ef-cta" onClick={onAgain}>
-        Altri 5 minuti
+        Altri {sessionMinutes} minuti
       </button>
       <button type="button" className="ef-link" onClick={onClose}>
         Basta per ora
