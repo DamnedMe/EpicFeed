@@ -519,11 +519,44 @@ export class EpicFeedApi {
     );
   }
 
+  /**
+   * Una parte da 4 MB del file di un libro caricato dall'app (ADR 0027), per
+   * leggere i capitoli quando il file non è sul PC.
+   *
+   * @param bookId - Libro.
+   * @param part - Indice della parte (da 0).
+   * @returns I byte della parte.
+   * @throws {@link ApiRequestError} `NOT_FOUND` se il file non è sul server.
+   */
+  async downloadBookFilePart(bookId: string, part: number): Promise<Uint8Array> {
+    const response = await this.send(
+      `/api/generation/books/${encodeURIComponent(bookId)}/file/${String(part)}`,
+      { method: 'GET', headers: { accept: 'application/octet-stream' } },
+    );
+    if (!response.ok) await this.fail(response);
+    return new Uint8Array(await response.arrayBuffer());
+  }
+
   private async request<T>(path: string, init: RequestInit, schema: z.ZodType<T>): Promise<T> {
+    const response = await this.send(path, init);
+    if (!response.ok) await this.fail(response);
+    const json: unknown = await response.json().catch(() => null);
+    const parsed = schema.safeParse(json);
+    if (!parsed.success) {
+      throw new ApiRequestError(
+        response.status,
+        'BAD_RESPONSE',
+        'Risposta inattesa da EpicFeed: forse il server MCP va aggiornato.',
+      );
+    }
+    return parsed.data;
+  }
+
+  /** Invia la richiesta con il token; un guasto di rete diventa un errore per lo studente. */
+  private async send(path: string, init: RequestInit): Promise<Response> {
     const url = new URL(path, this.baseUrl);
-    let response: Response;
     try {
-      response = await this.fetchImpl(url, {
+      return await this.fetchImpl(url, {
         ...init,
         headers: {
           authorization: `Bearer ${this.options.token}`,
@@ -541,28 +574,20 @@ export class EpicFeedApi {
         'EpicFeed non risponde: controlla la connessione a internet e riprova.',
       );
     }
+  }
 
+  /** Traduce una risposta d'errore nell'eccezione con codice e messaggio del server. */
+  private async fail(response: Response): Promise<never> {
     const json: unknown = await response.json().catch(() => null);
-    if (!response.ok) {
-      const parsed = apiErrorSchema.safeParse(json);
-      if (parsed.success) {
-        const { code, message, issues } = parsed.data.error;
-        throw new ApiRequestError(response.status, code, message, issues ?? []);
-      }
-      throw new ApiRequestError(
-        response.status,
-        'HTTP',
-        `EpicFeed ha risposto ${String(response.status)}.`,
-      );
+    const parsed = apiErrorSchema.safeParse(json);
+    if (parsed.success) {
+      const { code, message, issues } = parsed.data.error;
+      throw new ApiRequestError(response.status, code, message, issues ?? []);
     }
-    const parsed = schema.safeParse(json);
-    if (!parsed.success) {
-      throw new ApiRequestError(
-        response.status,
-        'BAD_RESPONSE',
-        'Risposta inattesa da EpicFeed: forse il server MCP va aggiornato.',
-      );
-    }
-    return parsed.data;
+    throw new ApiRequestError(
+      response.status,
+      'HTTP',
+      `EpicFeed ha risposto ${String(response.status)}.`,
+    );
   }
 }

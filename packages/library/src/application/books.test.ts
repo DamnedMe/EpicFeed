@@ -14,6 +14,7 @@ import type {
 } from './books.js';
 import {
   ChapterFeedValidationError,
+  CompleteBookFile,
   CreateBook,
   DeleteBook,
   GetBook,
@@ -21,10 +22,12 @@ import {
   GetChapterFeed,
   ListBooks,
   ListBooksToProcess,
+  ReadBookFilePart,
   ReportChapterError,
   SaveBookCover,
   SaveChapterFeed,
   UpdateBook,
+  UploadBookFilePart,
 } from './books.js';
 
 const anna = 'anna' as UserId;
@@ -36,6 +39,7 @@ interface Row {
   chapters: StoredChapter[];
   feeds: Map<number, StoredChapterFeed>;
   cover?: BookCover;
+  fileParts: Map<number, Uint8Array>;
 }
 
 /** Repository in memoria con le stesse garanzie di quello Drizzle. */
@@ -77,6 +81,7 @@ class MemoryBooks implements BookRepository {
         fileBytes: book.fileBytes,
         fingerprint: book.fingerprint,
         coverPath: null,
+        fileOnServer: false,
         createdAt: 'x',
         updatedAt: 'x',
       },
@@ -86,6 +91,7 @@ class MemoryBooks implements BookRepository {
         status: 'pending',
       })),
       feeds: new Map(),
+      fileParts: new Map(),
     });
     return Promise.resolve(id);
   }
@@ -170,6 +176,40 @@ class MemoryBooks implements BookRepository {
       feed: { ...data.feed, mode: data.mode },
     });
     return Promise.resolve(true);
+  }
+
+  saveFilePart(userId: UserId, bookId: string, part: number, data: Uint8Array) {
+    const row = this.own(userId, bookId);
+    if (!row) return Promise.resolve(false);
+    if (part === 0) row.fileParts.clear();
+    row.fileParts.set(part, data);
+    row.book = { ...row.book, fileOnServer: false };
+    return Promise.resolve(true);
+  }
+
+  completeFile(userId: UserId, bookId: string, expected: { parts: number; bytes: number }) {
+    const row = this.own(userId, bookId);
+    if (!row) return Promise.resolve('not-found' as const);
+    const bytes = [...row.fileParts.values()].reduce((sum, part) => sum + part.byteLength, 0);
+    if (row.fileParts.size !== expected.parts || bytes !== expected.bytes) {
+      return Promise.resolve('incomplete' as const);
+    }
+    row.book = { ...row.book, fileOnServer: true };
+    return Promise.resolve('ok' as const);
+  }
+
+  loadFilePart(userId: UserId, bookId: string, part: number) {
+    const row = this.own(userId, bookId);
+    return Promise.resolve(row?.book.fileOnServer ? (row.fileParts.get(part) ?? null) : null);
+  }
+
+  deleteFile(userId: UserId, bookId: string) {
+    const row = this.own(userId, bookId);
+    if (row) {
+      row.fileParts.clear();
+      row.book = { ...row.book, fileOnServer: false };
+    }
+    return Promise.resolve();
   }
 
   markChapter(
@@ -407,5 +447,51 @@ describe('elaborazione da Claude Desktop', () => {
     const [item] = await new ListBooksToProcess(books).execute(anna);
     expect(item?.nextChapter.position).toBe(1);
     expect(item?.progress.failed).toBe(1);
+  });
+});
+
+describe('copia del file sul server (ADR 0027)', () => {
+  const MB = 1024 * 1024;
+
+  it('carica le parti, chiude la copia e la cancella quando il libro è pronto', async () => {
+    const { bookId } = await new CreateBook(books).execute(
+      anna,
+      newBook({
+        fileBytes: 5 * MB,
+        chapters: [{ position: 0, title: 'Heap', pageStart: 10, pageEnd: 20, included: true }],
+      }),
+    );
+    const upload = new UploadBookFilePart(books);
+    const read = new ReadBookFilePart(books);
+    await upload.execute(anna, bookId, 0, new Uint8Array(4 * MB));
+    // A metà caricamento il file non si legge.
+    await expect(new CompleteBookFile(books, clock).execute(anna, bookId)).rejects.toMatchObject({
+      code: 'INVALID_CONTENT',
+    });
+    await expect(read.execute(anna, bookId, 0)).rejects.toMatchObject({ code: 'NOT_FOUND' });
+
+    await upload.execute(anna, bookId, 1, new Uint8Array(MB).fill(7));
+    await new CompleteBookFile(books, clock).execute(anna, bookId);
+    expect((await new GetBook(books).execute(anna, bookId)).fileOnServer).toBe(true);
+    expect((await read.execute(anna, bookId, 1))[0]).toBe(7);
+
+    await new SaveChapterFeed(books, clock).execute(anna, bookId, 0, {
+      mode: 'study',
+      promptVersion: '2026-11-29.1',
+      feed: studyFeed,
+    });
+    expect((await new GetBook(books).execute(anna, bookId)).fileOnServer).toBe(false);
+    await expect(read.execute(anna, bookId, 0)).rejects.toMatchObject({ code: 'NOT_FOUND' });
+  });
+
+  it('rifiuta parti di dimensione sbagliata e libri di altri', async () => {
+    const { bookId } = await new CreateBook(books).execute(anna, newBook({ fileBytes: 10 }));
+    const upload = new UploadBookFilePart(books);
+    await expect(upload.execute(anna, bookId, 0, new Uint8Array(9))).rejects.toMatchObject({
+      code: 'INVALID_CONTENT',
+    });
+    await expect(
+      upload.execute('bruno' as UserId, bookId, 0, new Uint8Array(10)),
+    ).rejects.toMatchObject({ code: 'NOT_FOUND' });
   });
 });

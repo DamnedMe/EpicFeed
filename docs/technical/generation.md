@@ -128,7 +128,7 @@ Strumenti (nomi in italiano, perché Claude li mostra allo studente):
 | `rispondi_domanda { id, risposta }` | Salva la risposta, che lo studente legge in *Io › Le mie domande*. |
 | `importa_libro { percorso, modalita, lunghezza?, lingua?, capitoli?, escludi? }` | Aggiunge un libro PDF o EPUB dal PC (sezione *Libri*). |
 | `libri_da_elaborare` | Libri con capitoli ancora senza feed, con il prossimo capitolo. |
-| `leggi_capitolo { libro_id, capitolo?, percorso? }` | Testo del capitolo dal file sul PC e istruzioni del feed. |
+| `leggi_capitolo { libro_id, capitolo?, percorso? }` | Testo del capitolo dal file sul PC (scaricato da EpicFeed se l'app l'ha caricato e sul PC non c'è) e istruzioni del feed. |
 | `salva_feed_capitolo { libro_id, capitolo, modalita, feed }` | Controlla il feed con `checkChapterFeed` e lo invia con `BOOK_PROMPT_VERSION`. |
 | `segnala_capitolo { libro_id, capitolo, motivo }` | Segna un capitolo che non si può elaborare. |
 
@@ -267,6 +267,7 @@ Claude Desktop ──▶ server MCP (sul PC) ──▶ API EpicFeed (token "gene
 | `quiz-tools.ts`, `quiz-view.ts` | Strumenti `quiz_al_volo` (con `_meta.ui.resourceUri`) e `registra_risposte`, risorsa `ui://epicfeed/quiz.html` (`text/html;profile=mcp-app`) letta da `server/quiz-view.html`. |
 | `report-error.ts` | `prepareReport`: costruisce la correzione di M5 (`text`, `answer`, `term`), la valida con `correctionDraftSchema` e `checkCorrectionDraft` e la prova con `applyCorrections` sul feed: una frase che non c'è non diventa una correzione. Per una domanda ricava dal feed l'opzione giusta e il testo; per un termine conta dove compare (`countTermUsage`). |
 | `question-tools.ts` | Strumenti `domande_in_attesa` e `rispondi_domanda` e prompt `rispondi_domande`: ogni domanda arriva con l'elemento del feed su cui è stata fatta (`formatQuestion`) e le istruzioni (`QUESTION_INSTRUCTIONS`: rispondere nella lingua della domanda, partire dalla lezione con `cerca_lezione`, in breve). |
+| `server-copy.ts` | `downloadBookFile`: scarica le parti del file caricato dall'app e controlla dimensione e SHA-256; `saveBookCopy` lo salva in Documenti\EpicFeed\Libri senza sovrascrivere un file diverso (aggiunge « (2) »), così resta sul PC dopo che il server l'ha cancellato. |
 | `tools.ts`, `prompt.ts` | Strumenti, istruzioni del server (`STUDY_SERVER_INSTRUCTIONS`) e prompt `studia_con_epicfeed`. |
 
 - **Segnala errore in due passi**: con `confirmed: false` lo strumento restituisce l'anteprima e chiede a Claude di mostrarla; con `confirmed: true` salva. L'id della correzione lo sceglie il server MCP (UUID). Dopo il salvataggio la materia si riscarica. Le correzioni arrivano già nelle due lingue, quindi non aspettano Claude (`not_needed`).
@@ -277,7 +278,7 @@ Claude Desktop ──▶ server MCP (sul PC) ──▶ API EpicFeed (token "gene
 Uso: in Claude Desktop, "dove si parla di AVL nelle mie lezioni?", "su cosa vado peggio in DSA?", "interrogami sui miei concetti deboli", "la scheda sugli heap dice O(n), è sbagliato", "rispondi alle mie domande di EpicFeed" (o i prompt `studia_con_epicfeed` e `rispondi_domande`).
 
 ## Libri (M7)
-Decisioni: [ADR 0022](../decisions/0022-books-m7.md). Il file del libro resta sul PC: il server MCP lo legge in locale e a EpicFeed arrivano solo la scheda del libro (titolo, autore, capitoli, impronta) e il feed dei capitoli.
+Decisioni: [ADR 0022](../decisions/0022-books-m7.md), [ADR 0027](../decisions/0027-book-file-on-server.md). Il server MCP legge il file in locale. Un libro importato dal PC non lascia il PC; un file aggiunto dall'app (anche dal telefono) sta sul server solo finché tutti i capitoli non sono pronti, e `leggi_capitolo` lo scarica se sul PC non c'è.
 
 ```
 Claude Desktop ──▶ server MCP (sul PC) ──▶ API EpicFeed (token "genera")
@@ -285,6 +286,7 @@ Claude Desktop ──▶ server MCP (sul PC) ──▶ API EpicFeed (token "gene
    │                       PUT  /api/generation/books/:id/cover            copertina JPEG (solo per un libro nuovo)
    │  libri_da_elaborare   GET  /api/generation/books                      capitoli da fare, dal libro più vecchio
    │  leggi_capitolo       GET  /api/generation/books/:id                  testo dal file, istruzioni
+   │                       GET  /api/generation/books/:id/file/:parte      solo se il file non è sul PC (parti da 4 MB)
    │  salva_feed_capitolo  PUT  /api/generation/books/:id/chapters/:n      avanzamento del libro
    └─ segnala_capitolo     POST /api/generation/books/:id/chapters/:n/error
 ```
@@ -299,6 +301,6 @@ Claude Desktop ──▶ server MCP (sul PC) ──▶ API EpicFeed (token "gene
 
 - **PDF senza segnalibri**: `importa_libro` restituisce la prima riga di ogni pagina; Claude riconosce i titoli e lo richiama con `capitoli: [{ titolo, pagina_inizio }]`.
 - **Modalità cambiata dall'app**: `salva_feed_capitolo` riceve `409` e chiede di rileggere il capitolo.
-- **File non trovato**: `leggi_capitolo` chiede a Claude di domandare allo studente dove sta il file e di richiamarlo con `percorso`.
+- **File non sul PC**: se il libro ha `fileOnServer`, `leggi_capitolo` lo scarica, lo salva e lo ricorda in `books.json`; un file che non corrisponde all'impronta viene scartato. Altrimenti chiede a Claude di domandare allo studente dove sta il file (e di richiamarlo con `percorso`) o di caricarlo dall'app con *Carica il file*.
 
 Uso: in Claude Desktop, "aggiungi a EpicFeed il libro Downloads\algoritmi.pdf, da studiare", poi "elabora i miei libri di EpicFeed" (o il prompt `elabora_libri`).

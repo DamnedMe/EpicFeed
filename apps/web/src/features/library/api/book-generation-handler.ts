@@ -44,6 +44,8 @@ export interface BookGenerationDeps extends GenerationAccessDeps {
     error: string,
   ): Promise<void>;
   saveCover(userId: UserId, bookId: string, data: Uint8Array): Promise<void>;
+  /** Parte della copia del file sul server (ADR 0027). */
+  readFilePart(userId: UserId, bookId: string, part: number): Promise<Uint8Array>;
 }
 
 const SUBJECT = 'Il feed del capitolo';
@@ -271,6 +273,44 @@ export async function handlePutCoverFromDesktop(
   try {
     await deps.saveCover(auth.userId, path.bookId, data);
     return apiOk({ saved: true });
+  } catch (error) {
+    return failure(error, deps);
+  }
+}
+
+/**
+ * `GET /api/generation/books/:id/file/:part`: una parte da 4 MB del file del
+ * libro (ADR 0027), per `leggi_capitolo` quando il file non è sul PC (libro
+ * aggiunto dal telefono). Solo se l'app ha caricato il file per intero.
+ *
+ * @param request - Richiesta HTTP (token "genera").
+ * @param rawId - Id del libro.
+ * @param rawPart - Indice della parte.
+ * @param deps - Servizi.
+ * @returns I byte della parte, oppure `404` se il file non è sul server.
+ */
+export async function handleGetFilePartForDesktop(
+  request: Request,
+  rawId: string,
+  rawPart: string,
+  deps: BookGenerationDeps,
+): Promise<Response> {
+  const auth = await authorize(request, deps);
+  if ('response' in auth) return auth.response;
+  const path = pathFrom(rawId);
+  const part = z.coerce.number().int().min(0).max(12).safeParse(rawPart);
+  if (!path || !part.success) return apiError('NOT_FOUND', NO_BOOK);
+  await deps.record(auth.userId, 'read', null);
+  try {
+    const data = await deps.readFilePart(auth.userId, path.bookId, part.data);
+    return new Response(data.slice().buffer, {
+      status: 200,
+      headers: {
+        'Content-Type': 'application/octet-stream',
+        'Cache-Control': 'no-store',
+        'X-Content-Type-Options': 'nosniff',
+      },
+    });
   } catch (error) {
     return failure(error, deps);
   }

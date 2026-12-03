@@ -12,6 +12,7 @@ import {
   listBooks,
   readCachedChapter,
   updateBook,
+  uploadBookFile,
   uploadCover,
 } from './library-client';
 
@@ -129,6 +130,46 @@ describe('client dei libri', () => {
     expect(
       await deleteBook(bookId, () => Promise.resolve(new Response(null, { status: 204 }))),
     ).toEqual({ status: 'ok', value: true });
+  });
+
+  it('carica il file a parti da 4 MB, ritenta una parte senza rete e chiude', async () => {
+    const MB = 1024 * 1024;
+    const file = new Blob([new Uint8Array(9 * MB)]);
+    let dropped = false;
+    const fetchFn = vi.fn<FetchLike>((url, init) => {
+      if (url.endsWith('/file/1') && !dropped) {
+        dropped = true;
+        return Promise.reject(new TypeError('offline'));
+      }
+      return init?.method === 'POST' ? json({ fileOnServer: true }) : json({ saved: true });
+    });
+    const progress: number[] = [];
+    expect(await uploadBookFile(bookId, file, (done) => progress.push(done), fetchFn)).toEqual({
+      status: 'ok',
+      value: true,
+    });
+    const calls = fetchFn.mock.calls.map(([url, init]) => [
+      url.replace(`/api/books/${bookId}`, ''),
+      init?.method,
+      (init?.body as Blob | undefined)?.size,
+    ]);
+    expect(calls).toEqual([
+      ['/file/0', 'PUT', 4 * MB],
+      ['/file/1', 'PUT', 4 * MB],
+      ['/file/1', 'PUT', 4 * MB],
+      ['/file/2', 'PUT', MB],
+      ['/file', 'POST', undefined],
+    ]);
+    expect(progress.at(-1)).toBe(1);
+  });
+
+  it('non carica file oltre 50 MB e riporta gli errori del server', async () => {
+    const big = { size: 51 * 1024 * 1024 } as Blob;
+    expect((await uploadBookFile(bookId, big, undefined, vi.fn())).status).toBe('failed');
+    const failed = await uploadBookFile(bookId, new Blob(['x']), undefined, () =>
+      json({ error: { message: 'Il file non è arrivato tutto: riprova' } }, 422),
+    );
+    expect(failed).toEqual({ status: 'failed', message: 'Il file non è arrivato tutto: riprova' });
   });
 
   it('costruisce l’indirizzo della copertina solo se c’è', () => {

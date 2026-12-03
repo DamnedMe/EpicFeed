@@ -72,6 +72,7 @@ function missingTokenApi(): GenerationApi {
     readBook: fail,
     saveChapterFeed: fail,
     reportChapterError: fail,
+    downloadBookFilePart: fail,
   };
 }
 

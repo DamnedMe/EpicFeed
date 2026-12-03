@@ -9,9 +9,9 @@ export const BOOK_PROMPT_VERSION = '2026-11-30.1';
 /** Istruzioni brevi all'avvio del server: quando usare gli strumenti dei libri. */
 export const BOOK_SERVER_INSTRUCTIONS = `EpicFeed ha anche una sezione Libri: PDF o EPUB personali dello studente, senza DRM, trasformati in un feed nelle due lingue.
 - Per aggiungere un libro ("aggiungi a EpicFeed il libro Downloads\\algoritmi.pdf, da studiare"): importa_libro con il percorso e la modalità (study per studiarlo, read per leggerlo soltanto). Se il PDF non ha segnalibri, importa_libro restituisce la prima riga di ogni pagina: proponi i capitoli e richiamalo con capitoli. Poi elabora il libro come sotto.
-- Per elaborare i libri ("elabora i miei libri di EpicFeed"): libri_da_elaborare, poi per ogni capitolo leggi_capitolo, crea il feed seguendo le istruzioni che restituisce, salva_feed_capitolo. Continua finché libri_da_elaborare non ha più capitoli. Se leggi_capitolo non trova il file, chiedi allo studente dove si trova e richiamalo con percorso.
+- Per elaborare i libri ("elabora i miei libri di EpicFeed"): libri_da_elaborare, poi per ogni capitolo leggi_capitolo, crea il feed seguendo le istruzioni che restituisce, salva_feed_capitolo. Continua finché libri_da_elaborare non ha più capitoli. Se il file non è sul PC ma lo studente l'ha caricato dall'app (per esempio dal telefono), leggi_capitolo lo scarica da EpicFeed da solo. Se leggi_capitolo non trova il file, chiedi allo studente dove si trova e richiamalo con percorso, oppure suggerisci di caricarlo dall'app (Libri › il libro › Carica il file).
 - Se un capitolo non si può elaborare (testo assente o illeggibile), chiama segnala_capitolo con il motivo e passa al successivo.
-Il file del libro resta sul PC: a EpicFeed arrivano solo la scheda del libro e il feed.`;
+Un libro importato dal PC resta sul PC; un file caricato dall'app passa dal server di EpicFeed solo finché tutti i capitoli non sono pronti, poi il server lo cancella.`;
 
 /** Istruzioni complete per il feed di un capitolo, restituite da `leggi_capitolo`. */
 export const BOOK_CHAPTER_INSTRUCTIONS = `# Come creare il feed di un capitolo di un libro EpicFeed (istruzioni ${BOOK_PROMPT_VERSION})

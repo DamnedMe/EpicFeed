@@ -17,6 +17,9 @@ import {
   ListBooks,
   ListBooksToProcess,
   ReportChapterError,
+  UploadBookFilePart,
+  CompleteBookFile,
+  ReadBookFilePart,
   SaveBookCover,
   SaveChapterFeed,
   UpdateBook,
@@ -121,6 +124,10 @@ export interface Services {
   readonly listBooksToProcess: ListBooksToProcess;
   readonly saveChapterFeed: SaveChapterFeed;
   readonly reportChapterError: ReportChapterError;
+  /** Copia temporanea del file dei libri (ADR 0027). */
+  readonly uploadBookFilePart: UploadBookFilePart;
+  readonly completeBookFile: CompleteBookFile;
+  readonly readBookFilePart: ReadBookFilePart;
   /** Cancellazione dell'account da *Io* (M8). */
   readonly accountDeletion: AccountDeletion;
 }
@@ -208,6 +215,9 @@ export function getServices(): Services {
     listBooksToProcess: new ListBooksToProcess(library),
     saveChapterFeed: new SaveChapterFeed(library, systemClock),
     reportChapterError: new ReportChapterError(library),
+    uploadBookFilePart: new UploadBookFilePart(library),
+    completeBookFile: new CompleteBookFile(library, systemClock),
+    readBookFilePart: new ReadBookFilePart(library),
   };
   return services;
 }

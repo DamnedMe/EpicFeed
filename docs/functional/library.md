@@ -5,11 +5,11 @@ Il tab **Libri** della barra in basso è la tua libreria personale di PDF ed EPU
 ## Aggiungere un libro
 Hai due strade, con lo stesso risultato:
 
-- **Dall'app**: tocca **+** e scegli il file. L'app lo legge sul dispositivo (titolo, autore, capitoli, lingua, copertina) e il file non viene caricato. Scegli:
+- **Dall'app**, anche dal telefono: tocca **+** e scegli il file. L'app lo legge sul dispositivo (titolo, autore, capitoli, lingua, copertina). Scegli:
   - **Studiare**: clip per concetto, quiz a fine capitolo e ripasso degli errori.
   - **Solo leggere**: passaggi chiave del libro, senza quiz né ripasso.
   - quali **capitoli** includere e quanto lunghe le **clip** (breve, media, lunga).
-  Poi, sul PC, tieni il file in `Documenti\EpicFeed\Libri` o in Download e in Claude Desktop scrivi «elabora i miei libri di EpicFeed»: il server MCP ritrova il file dalla sua impronta.
+  Con *Crea il feed* l'app carica anche il file sul server di EpicFeed, dove resta solo finché Claude Desktop non ha elaborato tutti i capitoli, poi si cancella ([ADR 0027](../decisions/0027-book-file-on-server.md)). Poi in Claude Desktop scrivi «elabora i miei libri di EpicFeed»: il server MCP cerca il file sul PC dalla sua impronta e, se non c'è, lo scarica da EpicFeed e lo salva in `Documenti\EpicFeed\Libri`. I file oltre 50 MB non si caricano: tienili sul PC, in `Documenti\EpicFeed\Libri` o in Download.
 - **Da Claude Desktop**: «aggiungi a EpicFeed il libro <file>, da studiare». Serve per i PDF senza segnalibri: Claude propone i capitoli dai titoli delle pagine.
 
 Non entrano: file oltre 200 MB, PDF con password, PDF senza testo (scansioni, serve l'OCR) ed EPUB con DRM. Ogni messaggio dice il motivo.
@@ -23,7 +23,8 @@ Non entrano: file oltre 200 MB, PDF con password, PDF senza testo (scansioni, se
 - **Cambia copertina** con un'immagine JPEG, PNG o WebP.
 - Stato di ogni capitolo: pronto, da elaborare, non riuscito o escluso, con la pagina d'inizio per i PDF.
 - **Modalità**: passare da *Studiare* a *Solo leggere* (o il contrario) chiede conferma e rimette in coda tutti i capitoli.
-- **Elimina libro** toglie libro, feed e copertina da EpicFeed; il file sul PC resta.
+- Finché ci sono capitoli da elaborare, l'avviso in alto dice se il file è sul server. Se non c'è (per esempio un libro aggiunto prima di questa funzione), **Carica il file** lo manda a EpicFeed: va scelto lo stesso file del libro.
+- **Elimina libro** toglie libro, feed, copertina e l'eventuale copia del file da EpicFeed; il file sul PC resta.
 
 Il libro è visibile solo a te.
 

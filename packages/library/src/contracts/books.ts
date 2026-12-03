@@ -153,6 +153,8 @@ export const storedBookSchema = z.object({
   fileBytes: z.number().int(),
   fingerprint: z.string(),
   coverPath: z.string().nullable(),
+  /** C'è una copia completa del file sul server (ADR 0027); assente nelle risposte più vecchie. */
+  fileOnServer: z.boolean().default(false),
   createdAt: z.string(),
   updatedAt: z.string(),
 });
@@ -215,3 +217,9 @@ export const chapterFeedResponseSchema = z.object({
     feed: chapterFeedDraftSchema.extend({ mode: bookModeSchema }),
   }),
 });
+
+/** Risposta a una parte del file salvata o all'ultima (ADR 0027). */
+export const filePartSavedResponseSchema = z.object({ saved: z.literal(true) });
+
+/** Risposta alla chiusura del caricamento: il file è sul server. */
+export const fileCompletedResponseSchema = z.object({ fileOnServer: z.literal(true) });

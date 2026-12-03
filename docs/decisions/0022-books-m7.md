@@ -11,7 +11,7 @@ L'ADR 0005 fissa la direzione: PDF o EPUB senza DRM, modalità *Studiare* o *Sol
 ## Decisione
 
 ### 1. Un libro si aggiunge dall'app o da Claude Desktop (scelta C)
-- **Dall'app sul PC**: il foglio *Nuovo libro* del mockup. Il browser legge in locale titolo, pagine, capitoli e copertina e calcola lo SHA-256 del file; sul server arrivano solo la scheda del libro, la copertina e l'impronta, mai il file. In Claude Desktop «elabora i miei libri di EpicFeed»: il server MCP ritrova il file con la stessa impronta in `Documenti\EpicFeed\Libri` o in Download e, se non c'è, chiede dov'è.
+- **Dall'app sul PC**: il foglio *Nuovo libro* (dal 03/12/2026 l'app carica anche il file, vedi [ADR 0027](0027-book-file-on-server.md)) del mockup. Il browser legge in locale titolo, pagine, capitoli e copertina e calcola lo SHA-256 del file; sul server arrivano solo la scheda del libro, la copertina e l'impronta, mai il file. In Claude Desktop «elabora i miei libri di EpicFeed»: il server MCP ritrova il file con la stessa impronta in `Documenti\EpicFeed\Libri` o in Download e, se non c'è, chiede dov'è.
 - **Da Claude Desktop**: «aggiungi a EpicFeed il libro Downloads\algoritmi.pdf, da studiare». Il server MCP legge il file, crea il libro e lo elabora.
 - Le due strade usano lo stesso strumento `importa_libro`. Dal telefono il pulsante + spiega come aggiungere il libro dal PC.
 

@@ -25,6 +25,9 @@ export function booksDeps(): BooksHandlerDeps {
       services.getChapterFeed.execute(userId, bookId, position),
     saveCover: (userId, bookId, data) => services.saveBookCover.execute(userId, bookId, data),
     getCover: (userId, bookId) => services.getBookCover.execute(userId, bookId),
+    saveFilePart: (userId, bookId, part, data) =>
+      services.uploadBookFilePart.execute(userId, bookId, part, data),
+    completeFile: (userId, bookId) => services.completeBookFile.execute(userId, bookId),
     logError: (error) => {
       console.error('Libri non disponibili', error instanceof Error ? error.message : typeof error);
     },
